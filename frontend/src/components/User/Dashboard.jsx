@@ -2,10 +2,11 @@ import { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import {
-  User2, FileText, Plus, Edit3, AlertCircle, Loader2, Tag, Globe, Lock, Eye, Heart, PieChart, Code2
+  User2, FileText, Plus, Edit3, AlertCircle, Loader2, Globe, Lock, Code2
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
+import { getLanguageColor as getSharedLanguageColor } from '../../utils/languages.js';
 
 function Dashboard() {
   const { isDark } = useTheme();
@@ -34,13 +35,11 @@ function Dashboard() {
       setIsLoading(true);
       setError('');
       try {
-        const token = localStorage.getItem('token');
-        const config = { headers: { Authorization: `Bearer ${token}` } };
-        const [userResponse, snippetsResponse] = await Promise.all([
-          axios.get('/api/user/dashboard', config),
-          axios.get('/api/snippets/my-snippets', config),
-        ]);
-        setDashboardData({ user: userResponse.data.user, snippets: snippetsResponse.data });
+        const response = await axios.get('/api/user/dashboard');
+        setDashboardData({
+          user: response.data.user,
+          snippets: response.data.snippets || [],
+        });
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to fetch data');
       } finally {
@@ -50,17 +49,7 @@ function Dashboard() {
     fetchData();
   }, [isAuthenticated, navigate]);
 
-  const getLanguageColor = (language) => {
-    const colors = {
-      javascript: isDark ? 'bg-yellow-900/30 text-yellow-400 border-yellow-600/30' : 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      python: isDark ? 'bg-blue-900/30 text-blue-400 border-blue-600/30' : 'bg-blue-100 text-blue-800 border-blue-200',
-      java: isDark ? 'bg-red-900/30 text-red-400 border-red-600/30' : 'bg-red-100 text-red-800 border-red-200',
-      css: isDark ? 'bg-green-900/30 text-green-400 border-green-600/30' : 'bg-green-100 text-green-800 border-green-200',
-      html: isDark ? 'bg-orange-900/30 text-orange-400 border-orange-600/30' : 'bg-orange-100 text-orange-800 border-orange-200',
-      default: isDark ? 'bg-[#1e2942]/60 text-slate-400 border-[#1e2942]/60' : 'bg-gray-100 text-gray-700 border-gray-200',
-    };
-    return colors[language?.toLowerCase()] || colors.default;
-  };
+  const getLanguageColor = (language) => getSharedLanguageColor(language, isDark);
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -69,12 +58,12 @@ function Dashboard() {
   const { user: dashboardUser, snippets } = dashboardData;
   const totalSnippets = snippets.length;
   const publicSnippets = snippets.filter((s) => s.isPublic).length;
-  const totalViews = snippets.reduce((sum, s) => sum + (s.views || 0), 0);
-  const totalLikes = snippets.reduce((sum, s) => sum + (s.likes || 0), 0);
+  const privateSnippets = totalSnippets - publicSnippets;
   const languageCounts = snippets.reduce((acc, s) => {
     acc[s.language] = (acc[s.language] || 0) + 1;
     return acc;
   }, {});
+  const totalLanguages = Object.keys(languageCounts).length;
   const getStatColors = (color) => {
     const mappings = {
       blue: {
@@ -116,11 +105,15 @@ function Dashboard() {
     default: '#6B7280',
   };
 
-  const recentActivity = snippets.slice(0, 4).map((snippet, index) => ({
-    action: index % 2 === 0 ? 'Created' : 'Updated',
+  const sortedSnippets = [...snippets].sort(
+    (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+  );
+
+  const recentActivity = sortedSnippets.slice(0, 4).map((snippet) => ({
+    action: 'Created',
     item: snippet.title,
-    time: `${index + 1} day${index > 0 ? 's' : ''} ago`,
-    type: index % 2 === 0 ? 'create' : 'update',
+    time: formatDate(snippet.createdAt),
+    type: 'create',
   }));
 
   if (isLoading) {
@@ -145,9 +138,9 @@ function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
             { label: 'Total Snippets', value: totalSnippets, icon: FileText, color: 'blue' },
-            { label: 'Total Views', value: totalViews.toLocaleString(), icon: Eye, color: 'green' },
-            { label: 'Total Likes', value: totalLikes, icon: Heart, color: 'red' },
-            { label: 'Public Snippets', value: publicSnippets, icon: Globe, color: 'purple' },
+            { label: 'Public Snippets', value: publicSnippets, icon: Globe, color: 'green' },
+            { label: 'Private Snippets', value: privateSnippets, icon: Lock, color: 'red' },
+            { label: 'Languages Used', value: totalLanguages, icon: Code2, color: 'purple' },
           ].map((stat, index) => (
             <div
               key={stat.label}
@@ -203,7 +196,7 @@ function Dashboard() {
                 </Link>
               </div>
               <div className="space-y-4">
-                {snippets.slice(0, 4).map((snippet) => (
+                {sortedSnippets.slice(0, 4).map((snippet) => (
                   <div
                     key={snippet._id}
                     className={`p-4 rounded-xl border transition-all duration-200 hover:scale-[1.02] ${
@@ -235,16 +228,6 @@ function Dashboard() {
                         <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getLanguageColor(snippet.language)}`}>
                           {snippet.language}
                         </span>
-                        <div className="flex items-center space-x-3 text-xs">
-                          <span className={`flex items-center space-x-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                            <Eye size={12} />
-                            <span>{snippet.views || 0}</span>
-                          </span>
-                          <span className={`flex items-center space-x-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                            <Heart size={12} />
-                            <span>{snippet.likes || 0}</span>
-                          </span>
-                        </div>
                       </div>
                       <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
                         {formatDate(snippet.createdAt)}

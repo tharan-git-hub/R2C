@@ -2,7 +2,7 @@ import { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
-  User2, Mail, Code2, Save, AlertCircle, CheckCircle, Loader2, Camera, Edit3, Globe, Star, Github, Twitter, Linkedin, MapPin
+  User2, Code2, Save, AlertCircle, CheckCircle, Loader2, Globe, Star, Github, Twitter, Linkedin
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
@@ -43,10 +43,7 @@ function Profile() {
     const fetchUser = async () => {
       setIsLoading(true);
       try {
-        const token = localStorage.getItem('token');
-        const response = await axios.get('/api/user/dashboard', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await axios.get('/api/user/dashboard');
         const { name, favoriteLanguage, bio, location, website, github, twitter, linkedin } = response.data.user.profile || {};
         setFormData({
           name: name || '',
@@ -73,8 +70,27 @@ function Profile() {
     if (formData.name.length > 50) newErrors.name = 'Name must be 50 characters or less';
     if (formData.bio.length > 500) newErrors.bio = 'Bio must be 500 characters or less';
     if (formData.location.length > 100) newErrors.location = 'Location must be 100 characters or less';
-    if (formData.website && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+[/#?]?.*$/.test(formData.website)) {
-      newErrors.website = 'Invalid website URL';
+    if (formData.website.trim()) {
+      const trimmedWebsite = formData.website.trim();
+      const hasDisallowedScheme =
+        /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmedWebsite) && !/^https?:\/\//i.test(trimmedWebsite);
+      let isValidUrl = false;
+      if (!hasDisallowedScheme) {
+        try {
+          const candidate = /^https?:\/\//i.test(trimmedWebsite)
+            ? trimmedWebsite
+            : `https://${trimmedWebsite}`;
+          const parsed = new URL(candidate);
+          isValidUrl =
+            (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+            parsed.hostname.includes('.');
+        } catch {
+          isValidUrl = false;
+        }
+      }
+      if (!isValidUrl) {
+        newErrors.website = 'Invalid website URL (only http/https URLs are allowed)';
+      }
     }
     if (formData.github.length > 100) newErrors.github = 'GitHub handle too long';
     if (formData.twitter.length > 100) newErrors.twitter = 'Twitter handle too long';
@@ -94,10 +110,17 @@ function Profile() {
     setSuccess('');
 
     try {
-      const token = localStorage.getItem('token');
-      await axios.put('/api/user/profile', { profile: formData }, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const profilePayload = {
+        name: formData.name,
+        favoriteLanguage: formData.favoriteLanguage,
+        bio: formData.bio,
+        location: formData.location,
+        website: formData.website,
+        github: formData.github,
+        twitter: formData.twitter,
+        linkedin: formData.linkedin,
+      };
+      await axios.put('/api/user/profile', { profile: profilePayload });
       setSuccess('Profile updated successfully!');
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
@@ -173,9 +196,6 @@ function Profile() {
                   <div className={`w-32 h-32 rounded-full flex items-center justify-center ${isDark ? 'bg-gradient-to-r from-orange-500 to-amber-500' : 'bg-gradient-to-r from-orange-600 to-amber-600'}`}>
                     <User2 size={48} className="text-white" />
                   </div>
-                  <button className={`absolute bottom-2 right-2 p-2 rounded-full shadow-lg transition-all duration-200 hover:scale-110 ${isDark ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-white text-gray-600 hover:bg-gray-50'}`} aria-label="Change Profile Picture">
-                    <Camera size={16} />
-                  </button>
                 </div>
                 <h3 className={`text-xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>{formData.name || 'Your Name'}</h3>
                 <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{formData.email}</p>
@@ -282,28 +302,12 @@ function Profile() {
               )}
               {activeTab === 'preferences' && (
                 <div className={`${cardClasses} space-y-6`}>
-                  <h3 className={`text-lg font-semibold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>Preferences</h3>
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className={`font-medium ${isDark ? 'text-white' : 'text-gray-900'}`}>Email Notifications</h4>
-                        <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Receive updates about your snippets and activity</p>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" defaultChecked />
-                        <div className={`w-11 h-6 rounded-full peer peer-focus:outline-none peer-focus:ring-4 ${isDark ? 'bg-gray-700 peer-focus:ring-orange-800 peer-checked:bg-orange-600' : 'bg-gray-200 peer-focus:ring-orange-300 peer-checked:bg-orange-600'}`}></div>
-                      </label>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className={`font-medium ${isDark ? 'text-white' : 'text-gray-900'}`}>Public Profile</h4>
-                        <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Make your profile visible to other users</p>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" defaultChecked />
-                        <div className={`w-11 h-6 rounded-full peer peer-focus:outline-none peer-focus:ring-4 ${isDark ? 'bg-gray-700 peer-focus:ring-orange-800 peer-checked:bg-orange-600' : 'bg-gray-200 peer-focus:ring-orange-300 peer-checked:bg-orange-600'}`}></div>
-                      </label>
-                    </div>
+                  <h3 className={`text-lg font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>Preferences</h3>
+                  <div className={`p-4 rounded-xl border ${isDark ? 'bg-[#131b2e]/60 border-[#1e2942]/60 text-slate-300' : 'bg-orange-50 border-orange-200 text-gray-700'}`}>
+                    <p className="text-sm font-medium mb-1">Account preferences are coming soon</p>
+                    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-gray-600'}`}>
+                      Email notification and profile visibility settings are not yet configurable. Snippet visibility can be toggled per snippet when creating or editing a snippet.
+                    </p>
                   </div>
                 </div>
               )}
