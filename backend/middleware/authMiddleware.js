@@ -1,4 +1,8 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
+
+const isValidUserId = (id) =>
+  typeof id === 'string' && mongoose.Types.ObjectId.isValid(id);
 
 const authMiddleware = (req, res, next) => {
   const authHeader = req.header('Authorization');
@@ -22,10 +26,10 @@ const authMiddleware = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    if (!decoded.id) {
+    if (!isValidUserId(decoded?.id)) {
       return res.status(401).json({ message: 'Invalid token: No user ID found in token payload' });
     }
-    req.user = decoded;
+    req.user = { ...decoded, id: String(decoded.id) };
     next();
   } catch (error) {
     console.error(`[${new Date().toISOString()}] Token verification failed:`, error.message);
@@ -35,7 +39,7 @@ const authMiddleware = (req, res, next) => {
 
 const optionalAuth = (req, res, next) => {
   const authHeader = req.header('Authorization');
-  if (!authHeader || !authHeader.startsWith('Bearer ') || !process.env.JWT_SECRET) {
+  if (!authHeader?.startsWith('Bearer ') || !process.env.JWT_SECRET) {
     return next();
   }
 
@@ -46,8 +50,8 @@ const optionalAuth = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    if (decoded.id) {
-      req.user = decoded;
+    if (isValidUserId(decoded?.id)) {
+      req.user = { ...decoded, id: String(decoded.id) };
     }
   } catch {
     // Treat invalid/expired optional tokens as unauthenticated

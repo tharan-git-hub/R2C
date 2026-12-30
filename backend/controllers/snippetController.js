@@ -44,9 +44,20 @@ const createSnippet = async (req, res) => {
   }
 };
 
+const toObjectId = (id) => {
+  if (typeof id !== 'string' || !mongoose.Types.ObjectId.isValid(id)) {
+    return null;
+  }
+  return new mongoose.Types.ObjectId(id);
+};
+
 const getMySnippets = async (req, res) => {
   try {
-    const query = Snippet.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    const userId = toObjectId(req.user?.id);
+    if (!userId) {
+      return res.status(401).json({ message: 'Invalid user identifier' });
+    }
+    const query = Snippet.find({ userId: { $eq: userId } }).sort({ createdAt: -1 });
     const page = Number.parseInt(req.query.page, 10);
     const limit = Number.parseInt(req.query.limit, 10);
     if (Number.isInteger(page) && page > 0 && Number.isInteger(limit) && limit > 0) {
@@ -143,7 +154,7 @@ const deleteSnippet = async (req, res) => {
   }
 };
 
-const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 const buildTagSearchQuery = (tagsParam) => {
   if (typeof tagsParam !== 'string' || tagsParam.trim() === '') {
@@ -162,13 +173,17 @@ const buildTagSearchQuery = (tagsParam) => {
 
 const searchSnippets = async (req, res) => {
   try {
+    const userId = toObjectId(req.user?.id);
+    if (!userId) {
+      return res.status(401).json({ message: 'Invalid user identifier' });
+    }
     const { tagRegexes, error } = buildTagSearchQuery(req.query.tags);
     if (error) {
       return res.status(400).json({ message: error });
     }
 
     const snippets = await Snippet.find({
-      userId: req.user.id,
+      userId: { $eq: userId },
       tags: { $in: tagRegexes },
     }).select('_id title description language tags code isPublic createdAt');
     res.json(snippets);

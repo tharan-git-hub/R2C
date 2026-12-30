@@ -1,7 +1,7 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
 const getJwtSecret = () => {
@@ -19,7 +19,7 @@ const register = async (req, res) => {
     if (typeof username !== 'string' || username.trim().length < 3) {
       return res.status(400).json({ message: 'Username is required and must be at least 3 characters' });
     }
-    if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
+    if (typeof email !== 'string' || email.trim().length > 254 || !EMAIL_REGEX.test(email.trim())) {
       return res.status(400).json({ message: 'Invalid email' });
     }
     if (typeof password !== 'string' || !PASSWORD_REGEX.test(password)) {
@@ -66,7 +66,7 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
+    if (typeof email !== 'string' || email.trim().length > 254 || !EMAIL_REGEX.test(email.trim())) {
       return res.status(400).json({ message: 'Invalid email' });
     }
     if (typeof password !== 'string' || password.length === 0) {

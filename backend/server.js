@@ -99,10 +99,10 @@ app.use((err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
   }
-  if (err && err.message === 'Not allowed by CORS') {
+  if (err?.message === 'Not allowed by CORS') {
     return res.status(403).json({ message: 'Origin not allowed by CORS' });
   }
-  if (err && err.type === 'entity.parse.failed') {
+  if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON payload' });
   }
   console.error(`[${new Date().toISOString()}] Unhandled error:`, err);

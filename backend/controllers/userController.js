@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Snippet = require('../models/Snippet');
 
@@ -83,9 +84,13 @@ const updateProfile = async (req, res) => {
 
 const getDashboard = async (req, res) => {
   try {
+    if (typeof req.user?.id !== 'string' || !mongoose.Types.ObjectId.isValid(req.user.id)) {
+      return res.status(401).json({ message: 'Invalid user identifier' });
+    }
+    const userId = new mongoose.Types.ObjectId(req.user.id);
     const [user, snippets] = await Promise.all([
-      User.findById(req.user.id).select('-password'),
-      Snippet.find({ userId: req.user.id }).sort({ createdAt: -1 }),
+      User.findById(userId).select('-password'),
+      Snippet.find({ userId: { $eq: userId } }).sort({ createdAt: -1 }),
     ]);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
