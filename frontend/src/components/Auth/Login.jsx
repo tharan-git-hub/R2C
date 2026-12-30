@@ -99,7 +99,7 @@ function Login() {
               <input
                 type="email"
                 value={email}
-                autoComplete="current-email"
+                autoComplete="email"
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className={`w-full pl-10 pr-4 py-3 rounded-lg border transition-all duration-300 ${
@@ -131,7 +131,7 @@ function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className={`w-full pl-10 pr-12 py-3 rounded-lg border transition-all duration-300${
+                className={`w-full pl-10 pr-12 py-3 rounded-lg border transition-all duration-300 ${
                   isDark
                     ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400'
                     : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'

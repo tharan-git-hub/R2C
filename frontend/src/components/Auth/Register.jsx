@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect } from 'react';
+import { useState, useContext, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { User, Mail, Lock, Eye, EyeOff, UserPlus, AlertCircle, CheckCircle } from 'lucide-react';
 import axios from 'axios';
@@ -17,7 +17,16 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [success, setSuccess] = useState(false);
+  const redirectTimeoutRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimeoutRef.current) {
+        clearTimeout(redirectTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -66,7 +75,7 @@ function Register() {
       setError('');
       
       // Auto-login and redirect after successful registration
-      setTimeout(() => {
+      redirectTimeoutRef.current = setTimeout(() => {
         login(response.data.token);
         navigate('/dashboard');
       }, 1500);
@@ -317,7 +326,7 @@ function Register() {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading || !passwordsMatch || !Object.values(passwordChecks).every(check => check) || !username || !email}
+            disabled={loading || success || !passwordsMatch || !Object.values(passwordChecks).every(check => check) || !username || !email}
             className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50 animate-pulse-short ${
               isDark
                 ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25'

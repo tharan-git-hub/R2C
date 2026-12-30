@@ -3,42 +3,67 @@ import axios from 'axios';
 
 export const AuthContext = createContext();
 
+const isTokenValid = (token) => {
+  if (!token || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(padded));
+    if (payload.exp && payload.exp * 1000 <= Date.now()) {
+      return false;
+    }
+    return Boolean(payload.id);
+  } catch {
+    return false;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     const token = localStorage.getItem('token');
-    if (token) {
+    if (isTokenValid(token)) {
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       return true;
+    }
+    if (token) {
+      localStorage.removeItem('token');
     }
     return false;
   });
 
   useEffect(() => {
-    // Set Axios Authorization header if token exists
     const token = localStorage.getItem('token');
-    if (token) {
+    if (isTokenValid(token)) {
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    } else if (token) {
+      localStorage.removeItem('token');
+      delete axios.defaults.headers.common['Authorization'];
+      setIsAuthenticated(false);
     }
 
-    // Set up axios interceptor for 401 errors
     const interceptor = axios.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (error.response && error.response.status === 401) {
+        const requestUrl = error.config?.url || '';
+        const isAuthEndpoint =
+          requestUrl.includes('/api/auth/login') || requestUrl.includes('/api/auth/register');
+
+        if (error.response && error.response.status === 401 && !isAuthEndpoint) {
           localStorage.removeItem('token');
           delete axios.defaults.headers.common['Authorization'];
           setIsAuthenticated(false);
-          window.dispatchEvent(new StorageEvent('storage', { key: 'token', newValue: null }));
         }
         return Promise.reject(error);
       }
     );
 
-    // Listen for storage changes (e.g., login/logout in another tab)
     const handleStorageChange = (event) => {
       if (event.key === 'token') {
-        setIsAuthenticated(!!event.newValue);
-        if (event.newValue) {
+        const valid = isTokenValid(event.newValue);
+        setIsAuthenticated(valid);
+        if (valid) {
           axios.defaults.headers.common['Authorization'] = `Bearer ${event.newValue}`;
         } else {
           delete axios.defaults.headers.common['Authorization'];
@@ -57,14 +82,12 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('token', token);
     axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     setIsAuthenticated(true);
-    window.dispatchEvent(new StorageEvent('storage', { key: 'token', newValue: token }));
   };
 
   const logout = () => {
     localStorage.removeItem('token');
     delete axios.defaults.headers.common['Authorization'];
     setIsAuthenticated(false);
-    window.dispatchEvent(new StorageEvent('storage', { key: 'token', newValue: null }));
   };
 
   return (
