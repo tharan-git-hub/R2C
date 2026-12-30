@@ -1,18 +1,18 @@
 # R2C – Code Snippet Manager
-## Live Link 
+## Live Link
 https://r2c-th.vercel.app/
 
-A full‑stack web application for storing, searching and sharing code snippets.  
-Built with **React + Vite** on the front‑end and **Node.js / Express + MongoDB** on the back‑end.
+A full-stack web application for storing, searching, and sharing code snippets.
+Built with **React + Vite** on the frontend and **Node.js / Express + MongoDB** on the backend.
 
 ---
 
 ## Tech Stack
 | Layer | Technologies |
 |-------|--------------|
-| Front‑end | React 19, Vite, TailwindCSS 4, React Router 7, Axios, Lucide‑React, react‑syntax‑highlighter |
-| Back‑end | Express 5, Mongoose 8, JWT authentication, bcrypt / bcryptjs, express‑validator, express‑rate‑limit, cors |
-| Database | MongoDB
+| Frontend | React 19, Vite, TailwindCSS 4, React Router 7, Axios, Lucide-React, react-syntax-highlighter (PrismLight), Lenis |
+| Backend | Express 5, Mongoose 8, JWT authentication, bcryptjs, express-rate-limit, cors |
+| Database | MongoDB |
 | Dev Tools | Nodemon, ESLint, dotenv |
 
 ---
@@ -20,36 +20,46 @@ Built with **React + Vite** on the front‑end and **Node.js / Express + MongoDB
 ## Project Structure
 ```
 R2C/
-├─ backend/                 # Express API
+├─ backend/                 # Express API (also Vercel serverless compatible)
 │  ├─ config/
-│  │   └─ db.js            # MongoDB connection
+│  │   └─ db.js            # Cached MongoDB connection
 │  ├─ controllers/         # Route handlers (auth, snippets, user)
 │  ├─ middleware/
-│  │   └─ authMiddleware.js
-│  ├─ models/              # Mongoose models (User, Snippet)
+│  │   └─ authMiddleware.js # Required & optional JWT auth
+│  ├─ models/              # Mongoose models (User, Snippet with indexes & timestamps)
 │  ├─ routes/
 │  │   ├─ authRoutes.js
 │  │   ├─ snippetRoutes.js
 │  │   └─ userRoutes.js
 │  ├─ .env                 # Environment variables (not committed)
 │  ├─ .env.example
-│  ├─ server.js            # Entry point
+│  ├─ server.js            # Entry point & Express app export
+│  ├─ vercel.json
 │  └─ package.json
 │
 ├─ frontend/                # React + Vite app
+│  ├─ public/
+│  │   └─ r2c-logo.png
 │  ├─ src/
-│  │   ├─ components/      # Reusable UI components
-│  │   ├─ pages/           # Page components (Login, Register, Dashboard, SnippetView …)
-│  │   ├─ services/        # Axios instance & API calls
-│  │   ├─ context/         # React context (auth, snippets)
-│  │   ├─ hooks/           # Custom hooks
-│  │   ├─ main.jsx         # App bootstrap
-│  │   └─ App.jsx
+│  │   ├─ components/
+│  │   │   ├─ Auth/        # Login, Register
+│  │   │   ├─ Landing/     # Home, Features, Collection
+│  │   │   ├─ Snippet/     # SnippetList, SnippetForm, SnippetView, CodeBlock
+│  │   │   ├─ User/        # Dashboard, Profile
+│  │   │   └─ Navbar.jsx
+│  │   ├─ context/         # AuthContext (JWT validation & 401 handling)
+│  │   ├─ Theme/           # ThemeContext (dark/light mode toggle)
+│  │   ├─ utils/           # Shared language colors, extensions & downloads
+│  │   ├─ index.css
+│  │   ├─ main.jsx
+│  │   └─ App.jsx          # Lazy-loaded routes & 404 fallback
+│  ├─ .env.example
 │  ├─ index.html
 │  ├─ package.json
+│  ├─ vercel.json
 │  └─ vite.config.js
 │
-└─ README.md               # This file
+└─ README.md
 ```
 
 ---
@@ -57,7 +67,7 @@ R2C/
 ## Getting Started
 
 ### Prerequisites
-* Node.js ≥ 18
+* Node.js >= 18
 * MongoDB instance (local or Atlas)
 
 ### 1. Clone & install
@@ -73,29 +83,31 @@ npm install
 ```
 
 ### 2. Environment variables
-Create a **`.env`** file in `backend/` (copy from `.env.example`):
+Create **`backend/.env`** (copy from `backend/.env.example`):
 
-```
+```env
 PORT=5000
 MONGO_URI=mongodb://localhost:27017/r2c
-JWT_SECRET=your_super_secret_key
-JWT_EXPIRE=7d
+JWT_SECRET=your_jwt_secret_here
+CORS_ORIGINS=http://localhost:5173,https://r2c-th.vercel.app
 ```
 
-Frontend uses Vite’s import.meta.env – no extra file needed (API base URL defaults to `http://localhost:5000/api`).
+Create **`frontend/.env`** if needed (copy from `frontend/.env.example`):
+```env
+VITE_API_URL=http://localhost:5000
+```
+In local development, Axios uses Vite's `/api` proxy (pointing to `VITE_API_URL || http://localhost:5000`). In production builds, Axios targets `VITE_API_URL` (defaulting to `https://r2c-2z91.onrender.com`).
 
 ### 3. Run development servers
 ```bash
 # Terminal 1 – backend
 cd backend
-npm run dev        # uses nodemon
+npm run dev        # starts on PORT (default 5000)
 
 # Terminal 2 – frontend
 cd frontend
 npm run dev        # Vite dev server on http://localhost:5173
 ```
-
-The front‑end proxies `/api` requests to the back‑end (configured in `vite.config.js`).
 
 ---
 
@@ -119,48 +131,37 @@ The front‑end proxies `/api` requests to the back‑end (configured in `vite.c
 | GET | `/health` | Service health status (no auth) |
 | GET | `/api/health` | Service health status under API prefix (no auth) |
 
-### Auth
+### Auth (rate-limited: 20 req / 15 min)
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/auth/register` | Register new user |
-| POST | `/auth/login` | Login – returns JWT |
+| POST | `/api/auth/register` | Register new user (returns 1h JWT) |
+| POST | `/api/auth/login` | Login (returns 1h JWT) |
 
 ### User (protected)
 | Method | Path | Description |
 |--------|------|-------------|
-| PUT | `/user/profile` | Update profile |
-| GET | `/user/dashboard` | Dashboard data |
+| PUT | `/api/user/profile` | Update whitelisted profile fields |
+| GET | `/api/user/dashboard` | User profile & snippets (sorted newest first) |
 
 ### Snippets
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/snippets` | optional | List all public snippets |
-| GET | `/snippets/my-snippets` | ✔ | Current user’s snippets |
-| GET | `/snippets/search` | ✔ | Search snippets (query `q`) |
-| GET | `/snippets/search2` | optional | Public search endpoint |
-| POST | `/snippets` | ✔ | Create snippet |
-| GET | `/snippets/:id` | ✔ | Get single snippet |
-| PUT | `/snippets/:id` | ✔ | Update snippet |
-| DELETE | `/snippets/:id` | ✔ | Delete snippet |
+| GET | `/api/snippets` | none | List public snippets (optional `?page=&limit=`) |
+| GET | `/api/snippets/my-snippets` | required | Current user's snippets (optional `?page=&limit=`) |
+| GET | `/api/snippets/search` | required | Search current user's snippets by comma-separated `tags` query param (case-insensitive) |
+| GET | `/api/snippets/search2` | none | Search public snippets by comma-separated `tags` query param (case-insensitive) |
+| POST | `/api/snippets` | required | Create snippet |
+| GET | `/api/snippets/:id` | optional | Get public snippet, or own private snippet |
+| PUT | `/api/snippets/:id` | required | Update own snippet |
+| DELETE | `/api/snippets/:id` | required | Delete own snippet |
 
-All protected routes require `Authorization: Bearer <token>` header.
-
----
-
-## Deployment Tips
-1. **Build frontend**: `npm run build` → serves static files from `frontend/dist`.
-2. **Serve static files** from Express (add `app.use(express.static(path.join(__dirname, '../frontend/dist')));` and fallback to `index.html`).
-3. Set production `MONGO_URI`, `JWT_SECRET`, and `PORT` in the hosting environment.
-4. Use a process manager (PM2, systemd) for the Node server.
-5. Enable HTTPS and configure CORS for your domain.
+Protected routes expect `Authorization: Bearer <token>`.
 
 ---
 
-## Contributing
-1. Fork the repo.
-2. Create a feature branch (`git checkout -b feat/awesome`).
-3. Commit changes (`git commit -m "Add awesome feature"`).
-4. Push and open a Pull Request.
+## Deployment
+* **Frontend**: Deploy `frontend/` to Vercel (`vercel.json` rewrites SPA routes to `index.html`). Set `VITE_API_URL` to your deployed backend URL.
+* **Backend**: Deploy `backend/` to Render (`npm start`) or Vercel serverless (`vercel.json` routes to `server.js`, which exports the Express app and caches MongoDB connections). Set `MONGO_URI`, `JWT_SECRET`, and `CORS_ORIGINS`.
 
 ---
 
