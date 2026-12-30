@@ -326,7 +326,7 @@ function Register() {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading || success || !passwordsMatch || !Object.values(passwordChecks).every(check => check) || !username || !email}
+            disabled={loading || success || !passwordsMatch || !Object.values(passwordChecks).every(Boolean) || !username || !email}
             className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50 animate-pulse-short ${
               isDark
                 ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25'

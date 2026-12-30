@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, Code, ArrowRight, X, Copy, Check, Download } from 'lucide-react';
 import axios from 'axios';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
@@ -13,6 +13,7 @@ function Collection() {
   const [selectedSnippet, setSelectedSnippet] = useState(null);
   const [copySuccess, setCopySuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const dialogRef = useRef(null);
 
   const fetchAllSnippets = useCallback(async () => {
     setIsLoading(true);
@@ -34,19 +35,18 @@ function Collection() {
   }, [fetchAllSnippets]);
 
   useEffect(() => {
-    if (!selectedSnippet) return;
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setSelectedSnippet(null);
-        setCopySuccess('');
-      }
-    };
+    const dialog = dialogRef.current;
+    if (!selectedSnippet) {
+      if (dialog?.open) dialog.close();
+      return;
+    }
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [selectedSnippet]);
 
@@ -237,16 +237,23 @@ function Collection() {
 
       {/* Enhanced Modal for Snippet Details */}
       {selectedSnippet && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-          onClick={closeModal}
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={dialogRef}
+          onCancel={(e) => {
+            e.preventDefault();
+            closeModal();
+          }}
+          className="fixed inset-0 z-50 m-0 flex h-screen w-screen max-h-none max-w-none items-center justify-center bg-transparent p-0 backdrop:bg-black/50 backdrop:backdrop-blur-sm"
         >
+          <button
+            type="button"
+            aria-label="Close modal"
+            onClick={closeModal}
+            className="fixed inset-0 h-full w-full cursor-default bg-black/50 backdrop-blur-sm"
+          />
           <div
             data-lenis-prevent
-            onClick={(e) => e.stopPropagation()}
-            className={`relative ${cardBg} rounded-3xl p-6 sm:p-8 max-w-5xl w-full mx-4 max-h-[90vh] overflow-y-auto shadow-2xl border ${cardBorder} backdrop-blur-sm`}
+            className={`relative z-10 ${cardBg} rounded-3xl p-6 sm:p-8 max-w-5xl w-full mx-4 max-h-[90vh] overflow-y-auto shadow-2xl border ${cardBorder} backdrop-blur-sm`}
           >
             <button
               onClick={closeModal}
@@ -355,7 +362,7 @@ function Collection() {
               </div>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

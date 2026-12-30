@@ -7,6 +7,35 @@ import {
 import { AuthContext } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
 
+const PROFILE_FIELD_LIMITS = [
+  { field: 'name', max: 50, message: 'Name must be 50 characters or less' },
+  { field: 'bio', max: 500, message: 'Bio must be 500 characters or less' },
+  { field: 'location', max: 100, message: 'Location must be 100 characters or less' },
+  { field: 'github', max: 100, message: 'GitHub handle too long' },
+  { field: 'twitter', max: 100, message: 'Twitter handle too long' },
+  { field: 'linkedin', max: 100, message: 'LinkedIn handle too long' },
+];
+
+const isValidWebsiteUrl = (value) => {
+  const trimmedWebsite = value.trim();
+  if (!trimmedWebsite) return true;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmedWebsite) && !/^https?:\/\//i.test(trimmedWebsite)) {
+    return false;
+  }
+  const candidate = /^https?:\/\//i.test(trimmedWebsite)
+    ? trimmedWebsite
+    : `https://${trimmedWebsite}`;
+  try {
+    const parsed = new URL(candidate);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.hostname.includes('.')
+    );
+  } catch {
+    return false;
+  }
+};
+
 function Profile() {
   const { isDark } = useTheme();
   const { isAuthenticated,} = useContext(AuthContext);
@@ -67,34 +96,14 @@ function Profile() {
 
   const validateForm = () => {
     const newErrors = {};
-    if (formData.name.length > 50) newErrors.name = 'Name must be 50 characters or less';
-    if (formData.bio.length > 500) newErrors.bio = 'Bio must be 500 characters or less';
-    if (formData.location.length > 100) newErrors.location = 'Location must be 100 characters or less';
-    if (formData.website.trim()) {
-      const trimmedWebsite = formData.website.trim();
-      const hasDisallowedScheme =
-        /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmedWebsite) && !/^https?:\/\//i.test(trimmedWebsite);
-      let isValidUrl = false;
-      if (!hasDisallowedScheme) {
-        try {
-          const candidate = /^https?:\/\//i.test(trimmedWebsite)
-            ? trimmedWebsite
-            : `https://${trimmedWebsite}`;
-          const parsed = new URL(candidate);
-          isValidUrl =
-            (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-            parsed.hostname.includes('.');
-        } catch {
-          isValidUrl = false;
-        }
-      }
-      if (!isValidUrl) {
-        newErrors.website = 'Invalid website URL (only http/https URLs are allowed)';
+    for (const { field, max, message } of PROFILE_FIELD_LIMITS) {
+      if (formData[field].length > max) {
+        newErrors[field] = message;
       }
     }
-    if (formData.github.length > 100) newErrors.github = 'GitHub handle too long';
-    if (formData.twitter.length > 100) newErrors.twitter = 'Twitter handle too long';
-    if (formData.linkedin.length > 100) newErrors.linkedin = 'LinkedIn handle too long';
+    if (!isValidWebsiteUrl(formData.website)) {
+      newErrors.website = 'Invalid website URL (only http/https URLs are allowed)';
+    }
     return newErrors;
   };
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import {
   Code2, Search, Plus, Edit3, Trash2, Eye, Calendar, Globe, Lock, AlertCircle, FileText, Loader2, X
@@ -9,27 +9,39 @@ import { useTheme } from '../../Theme/ThemeContext.jsx';
 import { getLanguageColor as getSharedLanguageColor } from '../../utils/languages.js';
 
 function DeleteModal({ show, snippet, isDark, onClose, onConfirm, formatDate }) {
+  const dialogRef = useRef(null);
+
   useEffect(() => {
-    if (!show) return;
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [show, onClose]);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (show && !dialog.open) {
+      dialog.showModal();
+    } else if (!show && dialog.open) {
+      dialog.close();
+    }
+  }, [show]);
 
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300"
+    <dialog
+      ref={dialogRef}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="fixed inset-0 z-50 m-0 flex h-screen w-screen max-h-none max-w-none items-center justify-center bg-transparent p-4 backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+    >
+      {/* Accessible Backdrop Close Button */}
+      <button
+        type="button"
+        aria-label="Close delete dialog"
         onClick={onClose}
+        className="absolute inset-0 h-full w-full cursor-default bg-black/50 backdrop-blur-sm"
       />
 
       {/* Modal */}
-      <div className={`relative w-full max-w-md p-6 rounded-2xl shadow-2xl transition-all duration-300 transform ${
+      <div className={`relative z-10 w-full max-w-md p-6 rounded-2xl shadow-2xl transition-all duration-300 transform ${
         isDark ? 'bg-[#0f1626]/95 border border-[#1e2942]/60 backdrop-blur-lg' : 'bg-white border border-gray-200'
       }`}>
         {/* Header */}
@@ -90,7 +102,7 @@ function DeleteModal({ show, snippet, isDark, onClose, onConfirm, formatDate }) 
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 

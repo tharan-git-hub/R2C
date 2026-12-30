@@ -63,3 +63,12 @@ body {
 .animate-pulse-short {
   animation: pulseShort 2s ease-in-out 1;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-fade-in-up,
+  .animate-slide-in-up,
+  .animate-pulse-short {
+    animation: none;
+  }
+}

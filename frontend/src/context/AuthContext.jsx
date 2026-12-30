@@ -8,7 +8,7 @@ const isTokenValid = (token) => {
   const parts = token.split('.');
   if (parts.length !== 3) return false;
   try {
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const base64 = parts[1].replaceAll('-', '+').replaceAll('_', '/');
     const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
     const payload = JSON.parse(atob(padded));
     if (payload.exp && payload.exp * 1000 <= Date.now()) {
@@ -50,7 +50,7 @@ export const AuthProvider = ({ children }) => {
         const isAuthEndpoint =
           requestUrl.includes('/api/auth/login') || requestUrl.includes('/api/auth/register');
 
-        if (error.response && error.response.status === 401 && !isAuthEndpoint) {
+        if (error.response?.status === 401 && !isAuthEndpoint) {
           localStorage.removeItem('token');
           delete axios.defaults.headers.common['Authorization'];
           setIsAuthenticated(false);
