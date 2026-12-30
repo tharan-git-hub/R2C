@@ -5,7 +5,10 @@ import Lenis from 'lenis';
 import App from './App.jsx';
 import './index.css';
 
-axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'https://r2c-2z91.onrender.com';
+// In local dev, use Vite's /api proxy to avoid CORS issues; in production, hit the configured API URL.
+if (!import.meta.env.DEV) {
+  axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'https://r2c-2z91.onrender.com';
+}
 
 const lenis = new Lenis({
   duration: 1.2,

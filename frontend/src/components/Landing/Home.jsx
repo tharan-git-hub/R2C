@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Code, Star, Heart, Zap, Shield, Users, ArrowRight, Sparkles } from 'lucide-react';
+import { Code, Heart, ArrowRight, Sparkles } from 'lucide-react';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
 
 
@@ -56,9 +56,12 @@ function Home() {
                 Get Started
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
-              <button className={`${cardBg} ${textPrimary} ${cardBorder} px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 border-2 ${isDark ? 'hover:border-orange-500' : 'hover:border-orange-300'}`}>
-                <Link to="/features">Learn More</Link>
-              </button>
+              <Link
+                to="/features"
+                className={`${cardBg} ${textPrimary} ${cardBorder} px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 border-2 ${isDark ? 'hover:border-orange-500' : 'hover:border-orange-300'}`}
+              >
+                Learn More
+              </Link>
             </div>
           </div>
         </div>
@@ -113,9 +116,12 @@ function Home() {
                 Get Started
                 <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
               </Link>
-              <button className={`${cardBg} ${textPrimary} ${cardBorder} px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 border-2 ${isDark ? 'hover:border-orange-500' : 'hover:border-orange-300'}`}>
-                <Link to="/collection">Collection</Link>
-              </button>
+              <Link
+                to="/collection"
+                className={`${cardBg} ${textPrimary} ${cardBorder} px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 border-2 ${isDark ? 'hover:border-orange-500' : 'hover:border-orange-300'}`}
+              >
+                Collection
+              </Link>
             </div>
           </div>
         </div>
