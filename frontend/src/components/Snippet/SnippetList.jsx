@@ -1,11 +1,98 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import {
-  Code2, Search, Plus, Edit3, Trash2, Eye, Tag, Calendar, Globe, Lock, AlertCircle, FileText, Loader2, X
+  Code2, Search, Plus, Edit3, Trash2, Eye, Calendar, Globe, Lock, AlertCircle, FileText, Loader2, X
 } from 'lucide-react';
 import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
+import { getLanguageColor as getSharedLanguageColor } from '../../utils/languages.js';
+
+function DeleteModal({ show, snippet, isDark, onClose, onConfirm, formatDate }) {
+  useEffect(() => {
+    if (!show) return;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [show, onClose]);
+
+  if (!show) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300"
+        onClick={onClose}
+      />
+
+      {/* Modal */}
+      <div className={`relative w-full max-w-md p-6 rounded-2xl shadow-2xl transition-all duration-300 transform ${
+        isDark ? 'bg-[#0f1626]/95 border border-[#1e2942]/60 backdrop-blur-lg' : 'bg-white border border-gray-200'
+      }`}>
+        {/* Header */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <div className={`p-2 rounded-full ${isDark ? 'bg-red-900/30' : 'bg-red-100'}`}>
+              <Trash2 size={20} className={isDark ? 'text-red-400' : 'text-red-600'} />
+            </div>
+            <h3 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+              Delete Snippet
+            </h3>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close delete dialog"
+            className={`p-1 rounded-lg transition-colors duration-200 ${
+              isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-500'
+            }`}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="mb-6">
+          <p className={`text-sm mb-3 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+            Are you sure you want to delete this snippet? This action cannot be undone.
+          </p>
+          <div className={`p-3 rounded-lg border ${
+            isDark ? 'bg-[#131b2e]/50 border-[#1e2942]/60' : 'bg-gray-50 border-gray-200'
+          }`}>
+            <p className={`font-medium text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
+              "{snippet?.title}"
+            </p>
+            <p className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+              {snippet?.language} • {formatDate(snippet?.createdAt)}
+            </p>
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex gap-3">
+          <button
+            onClick={onClose}
+            className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all duration-200 ${
+              isDark
+                ? 'bg-[#131b2e] text-slate-400 hover:bg-[#131b2e]/80 border border-[#1e2942]/60'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
+            }`}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="flex-1 py-2 px-4 rounded-lg font-medium text-white bg-red-600 hover:bg-red-700 transition-all duration-200 focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function SnippetList() {
   const { isDark } = useTheme();
@@ -38,9 +125,7 @@ function SnippetList() {
     setIsLoading(true);
     setError('');
     try {
-      const response = await axios.get('/api/snippets/my-snippets', {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
+      const response = await axios.get('/api/snippets/my-snippets');
       setSnippets(response.data);
       setFilteredSnippets(response.data);
       setSearchMode(false);
@@ -65,7 +150,6 @@ function SnippetList() {
     try {
       const response = await axios.get('/api/snippets/search', {
         params: { tags: searchQuery.trim() },
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       });
       setFilteredSnippets(response.data);
       setSearchMode(true);
@@ -95,9 +179,7 @@ function SnippetList() {
     if (!snippet) return;
 
     try {
-      await axios.delete(`/api/snippets/${snippet._id}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
+      await axios.delete(`/api/snippets/${snippet._id}`);
       const updatedSnippets = snippets.filter((s) => s._id !== snippet._id);
       setSnippets(updatedSnippets);
       setFilteredSnippets(searchMode ? filteredSnippets.filter((s) => s._id !== snippet._id) : updatedSnippets);
@@ -116,98 +198,10 @@ function SnippetList() {
     setError('');
   };
 
-  const getLanguageColor = (language) => {
-    const colors = {
-      javascript: isDark ? 'bg-yellow-900/30 text-yellow-400 border-yellow-600/30' : 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      python: isDark ? 'bg-blue-900/30 text-blue-400 border-blue-600/30' : 'bg-blue-100 text-blue-800 border-blue-200',
-      java: isDark ? 'bg-red-900/30 text-red-400 border-red-600/30' : 'bg-red-100 text-red-800 border-red-200',
-      css: isDark ? 'bg-blue-900/30 text-blue-400 border-blue-600/30' : 'bg-blue-100 text-blue-800 border-blue-200',
-      html: isDark ? 'bg-orange-900/30 text-orange-400 border-orange-600/30' : 'bg-orange-100 text-orange-800 border-orange-200',
-      react: isDark ? 'bg-cyan-900/30 text-cyan-400 border-cyan-600/30' : 'bg-cyan-100 text-cyan-800 border-cyan-200',
-      default: isDark ? 'bg-[#1e2942]/60 text-slate-400 border-[#1e2942]/60' : 'bg-gray-100 text-gray-700 border-gray-200',
-    };
-    return colors[language?.toLowerCase()] || colors.default;
-  };
+  const getLanguageColor = (language) => getSharedLanguageColor(language, isDark);
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  };
-
-  // Delete Confirmation Modal
-  const DeleteModal = () => {
-    if (!deleteModal.show) return null;
-
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        {/* Backdrop */}
-        <div 
-          className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300"
-          onClick={closeDeleteModal}
-        />
-        
-        {/* Modal */}
-        <div className={`relative w-full max-w-md p-6 rounded-2xl shadow-2xl transition-all duration-300 transform ${
-          isDark ? 'bg-[#0f1626]/80 border border-[#1e2942]/60 backdrop-blur-lg' : 'bg-white border border-gray-200'
-        }`}>
-          {/* Header */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 rounded-full bg-red-100 dark:bg-red-900/30">
-                <Trash2 size={20} className="text-red-600 dark:text-red-400" />
-              </div>
-              <h3 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                Delete Snippet
-              </h3>
-            </div>
-            <button
-              onClick={closeDeleteModal}
-              className={`p-1 rounded-lg transition-colors duration-200 ${
-                isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-500'
-              }`}
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          {/* Content */}
-          <div className="mb-6">
-            <p className={`text-sm mb-3 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-              Are you sure you want to delete this snippet? This action cannot be undone.
-            </p>
-            <div className={`p-3 rounded-lg border ${
-              isDark ? 'bg-[#131b2e]/50 border-[#1e2942]/60' : 'bg-gray-50 border-gray-200'
-            }`}>
-              <p className={`font-medium text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                "{deleteModal.snippet?.title}"
-              </p>
-              <p className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                {deleteModal.snippet?.language} • {formatDate(deleteModal.snippet?.createdAt)}
-              </p>
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="flex gap-3">
-            <button
-              onClick={closeDeleteModal}
-              className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all duration-200 ${
-                isDark 
-                  ? 'bg-[#131b2e] text-slate-400 hover:bg-[#131b2e]/80 border border-[#1e2942]/60' 
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
-              }`}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleDelete}
-              className="flex-1 py-2 px-4 rounded-lg font-medium text-white bg-red-600 hover:bg-red-700 transition-all duration-200 focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-            >
-              Delete
-            </button>
-          </div>
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -232,21 +226,19 @@ function SnippetList() {
             <div className="flex-1 w-full lg:w-auto">
               <div className="flex gap-3">
                 <div className="relative flex-1">
-                  <div className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${isDark ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>
-                    <Search size={18} />
-                  </div>
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                     placeholder="Search by tag..."
-                    className={`w-full pl-10 pr-10 py-2 rounded-lg border transition-all duration-300 ${
+                    className={`w-full pl-4 pr-10 py-2 rounded-lg border transition-all duration-300 ${
                       isDark ? 'bg-[#131b2e] border-[#1e2942]/60 text-white placeholder-slate-500 focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-orange-500'
                     }`}
                   />
                   <button
                     onClick={handleSearchIconClick}
+                    aria-label="Search snippets by tag"
                     className={`absolute inset-y-0 right-0 pr-3 flex items-center ${isDark ? 'text-gray-400 hover:text-orange-400' : 'text-gray-500 hover:text-orange-500'} transition-colors duration-300`}
                   >
                     <Search size={18} />
@@ -341,7 +333,14 @@ function SnippetList() {
       </div>
 
       {/* Delete Confirmation Modal */}
-      <DeleteModal />
+      <DeleteModal
+        show={deleteModal.show}
+        snippet={deleteModal.snippet}
+        isDark={isDark}
+        onClose={closeDeleteModal}
+        onConfirm={handleDelete}
+        formatDate={formatDate}
+      />
     </div>
   );
 }

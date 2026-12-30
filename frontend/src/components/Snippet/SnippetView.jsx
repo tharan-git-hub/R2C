@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { prism, vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { X, Code2, Tag, Globe, Lock, AlertCircle, Loader2, Copy, Check, Download, ArrowLeft } from 'lucide-react';
+import { Code2, Globe, Lock, AlertCircle, Copy, Check, Download, ArrowLeft } from 'lucide-react';
 import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
+import { downloadSnippetFile, getLanguageColor } from '../../utils/languages.js';
+import CodeBlock from './CodeBlock.jsx';
 
 function SnippetView() {
   const { isDark } = useTheme();
@@ -23,9 +23,7 @@ function SnippetView() {
       setIsLoading(true);
       setError('');
       try {
-        const response = await axios.get(`/api/snippets/${id}`, {
-          headers: isAuthenticated ? { Authorization: `Bearer ${localStorage.getItem('token')}` } : {},
-        });
+        const response = await axios.get(`/api/snippets/${id}`);
         setSnippet(response.data);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load snippet');
@@ -52,97 +50,9 @@ function SnippetView() {
     }
   };
 
-  const downloadCode = (snippet) => {
-    const fileExtensions = {
-      javascript: 'js',
-      python: 'py',
-      java: 'java',
-      cpp: 'cpp',
-      c: 'c',
-      html: 'html',
-      css: 'css',
-      react: 'jsx',
-      node: 'js',
-    };
-    
-    const extension = fileExtensions[snippet.language.toLowerCase()] || 'txt';
-    const fileName = `${snippet.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.${extension}`;
-    
-    const element = document.createElement('a');
-    const file = new Blob([snippet.code], { type: 'text/plain' });
-    element.href = URL.createObjectURL(file);
-    element.download = fileName;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-  };
+  const downloadCode = (targetSnippet) => downloadSnippetFile(targetSnippet);
 
-  const getLanguageColor = (language) => {
-    const colors = {
-      javascript: isDark
-        ? 'bg-yellow-900/30 text-yellow-400 border-yellow-600/30'
-        : 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      python: isDark
-        ? 'bg-blue-900/30 text-blue-400 border-blue-600/30'
-        : 'bg-blue-100 text-blue-800 border-blue-200',
-      java: isDark
-        ? 'bg-red-900/30 text-red-400 border-red-600/30'
-        : 'bg-red-100 text-red-800 border-red-200',
-      cpp: isDark
-        ? 'bg-purple-900/30 text-purple-400 border-purple-600/30'
-        : 'bg-purple-100 text-purple-800 border-purple-200',
-      c: isDark
-        ? 'bg-gray-900/30 text-gray-400 border-gray-600/30'
-        : 'bg-gray-100 text-gray-800 border-gray-200',
-      html: isDark
-        ? 'bg-orange-900/30 text-orange-400 border-orange-600/30'
-        : 'bg-orange-100 text-orange-800 border-orange-200',
-      css: isDark
-        ? 'bg-pink-900/30 text-pink-400 border-pink-600/30'
-        : 'bg-pink-100 text-pink-800 border-pink-200',
-      react: isDark
-        ? 'bg-cyan-900/30 text-cyan-400 border-cyan-600/30'
-        : 'bg-cyan-100 text-cyan-800 border-cyan-200',
-      node: isDark
-        ? 'bg-green-900/30 text-green-400 border-green-600/30'
-        : 'bg-green-100 text-green-800 border-green-200',
-      default: isDark
-        ? 'bg-indigo-900/30 text-indigo-400 border-indigo-600/30'
-        : 'bg-indigo-100 text-indigo-800 border-indigo-200',
-    };
-    return colors[language?.toLowerCase()] || colors.default;
-  };
-
-  // Enhanced syntax highlighter styles
-  const getEnhancedSyntaxStyle = () => {
-    if (isDark) {
-      return {
-        ...vscDarkPlus,
-        'pre[class*="language-"]': {
-          ...vscDarkPlus['pre[class*="language-"]'],
-background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
-           border: '1px solid #1e2942',
-          borderRadius: '16px',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-        },
-        'code[class*="language-"]': {
-          ...vscDarkPlus['code[class*="language-"]'],
-          textShadow: '0 1px 2px rgba(0, 0, 0, 0.5)',
-        }
-      };
-    } else {
-      return {
-        ...prism,
-        'pre[class*="language-"]': {
-          ...prism['pre[class*="language-"]'],
-          background: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
-          border: '1px solid #cbd5e1',
-          borderRadius: '16px',
-          boxShadow: '0 4px 24px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8)',
-        }
-      };
-    }
-  };
+  const getBadgeColor = (language) => getLanguageColor(language, isDark);
 
   const textPrimary = isDark ? 'text-white' : 'text-gray-800';
   const textSecondary = isDark ? 'text-slate-400' : 'text-gray-600';
@@ -190,7 +100,7 @@ background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
           <div className="pr-10 clear-both">
             <div className="flex items-start justify-between mb-6">
               <h2 className={`text-3xl font-bold ${textPrimary} flex-1`}>{snippet.title}</h2>
-              <div className={`ml-4 px-3 py-1 rounded-full text-sm font-semibold border ${getLanguageColor(snippet.language)}`}>
+              <div className={`ml-4 px-3 py-1 rounded-full text-sm font-semibold border ${getBadgeColor(snippet.language)}`}>
                 {snippet.language}
               </div>
             </div>
@@ -290,50 +200,11 @@ background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
               </div>
 
               {/* Enhanced Syntax Highlighter */}
-              <div className="relative group">
-                <SyntaxHighlighter
-                  language={snippet.language.toLowerCase()}
-                  style={getEnhancedSyntaxStyle()}
-                  customStyle={{
-                    borderRadius: '16px',
-                    padding: '24px',
-                    margin: 0,
-                    fontSize: '14px',
-                    lineHeight: '1.6',
-                    maxHeight: '600px',
-                    overflow: 'auto',
-                    position: 'relative',
-                    ...(isDark ? {
-                      background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
-                      border: '1px solid #1e2942',
-                      boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05)'
-                    } : {
-                      background: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
-                      border: '1px solid #cbd5e1',
-                      boxShadow: '0 4px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8)'
-                    })
-                  }}
-                  showLineNumbers={true}
-                  lineNumberStyle={{
-                    minWidth: '3em',
-                    paddingRight: '1em',
-                    color: isDark ? '#64748b' : '#94a3b8',
-                    fontSize: '12px',
-                    userSelect: 'none'
-                  }}
-                  wrapLines={true}
-                  wrapLongLines={true}
-                >
-                  {snippet.code}
-                </SyntaxHighlighter>
-                
-                {/* Decorative gradient overlay */}
-                <div className={`absolute inset-0 rounded-16px pointer-events-none ${
-                  isDark 
-                    ? 'bg-gradient-to-r from-orange-500/5 via-transparent to-amber-500/5'
-                    : 'bg-gradient-to-r from-slate-100/20 via-transparent to-blue-100/20'
-                }`} />
-              </div>
+              <CodeBlock
+                code={snippet.code}
+                language={snippet.language}
+                isDark={isDark}
+              />
 
               {/* Code metrics */}
               <div className={`mt-4 flex items-center gap-4 text-sm ${textSecondary}`}>

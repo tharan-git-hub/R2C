@@ -15,6 +15,7 @@ import {
   Loader2 
 } from 'lucide-react';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
+import { getLanguageColor as getSharedLanguageColor } from '../../utils/languages.js';
 
 function SnippetForm() {
   const { isDark } = useTheme();
@@ -43,9 +44,7 @@ function SnippetForm() {
         setIsFetching(true);
         setError('');
         try {
-          const response = await axios.get(`/api/snippets/${id}`, {
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-          });
+          const response = await axios.get(`/api/snippets/${id}`);
           setFormData({
             title: response.data.title,
             code: response.data.code,
@@ -87,11 +86,10 @@ function SnippetForm() {
     };
 
     try {
-      const config = { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } };
       if (id) {
-        await axios.put(`/api/snippets/${id}`, data, config);
+        await axios.put(`/api/snippets/${id}`, data);
       } else {
-        await axios.post('/api/snippets', data, config);
+        await axios.post('/api/snippets', data);
       }
       navigate('/mysnippet', { state: { fromEdit: true } });
     } catch (err) {
@@ -101,16 +99,7 @@ function SnippetForm() {
     }
   };
 
-  const getLanguageColor = (lang) => {
-    const colors = {
-      javascript: isDark ? 'bg-yellow-900/30 text-yellow-400 border-yellow-600/30' : 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      python: isDark ? 'bg-blue-900/30 text-blue-400 border-blue-600/30' : 'bg-blue-100 text-blue-800 border-blue-200',
-      java: isDark ? 'bg-red-900/30 text-red-400 border-red-600/30' : 'bg-red-100 text-red-800 border-red-200',
-      typescript: isDark ? 'bg-blue-900/30 text-blue-400 border-blue-600/30' : 'bg-blue-100 text-blue-800 border-blue-200',
-      default: isDark ? 'bg-gray-900/30 text-gray-400 border-gray-600/30' : 'bg-gray-100 text-gray-700 border-gray-200',
-    };
-    return colors[lang?.toLowerCase()] || colors.default;
-  };
+  const getLanguageColor = (lang) => getSharedLanguageColor(lang, isDark);
 
   return (
     <div className={`min-h-screen flex items-center justify-center px-4 py-8 transition-colors duration-500 animate-fade-in-up ${
@@ -181,6 +170,7 @@ function SnippetForm() {
                     name="title"
                     value={formData.title}
                     onChange={handleChange}
+                    maxLength={100}
                     placeholder="Give your snippet a catchy title..."
                     required
                     className={`w-full pl-10 pr-4 py-3 rounded-lg border transition-all duration-300 ${
@@ -279,6 +269,7 @@ function SnippetForm() {
                     name="description"
                     value={formData.description}
                     onChange={handleChange}
+                    maxLength={500}
                     placeholder="Describe what your snippet does and how to use it..."
                     rows={3}
                     className={`w-full pl-10 pr-4 py-3 rounded-lg border transition-all duration-300 resize-none ${
@@ -286,6 +277,9 @@ function SnippetForm() {
                     }`}
                   />
                 </div>
+                <p className={`text-xs text-right ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                  {formData.description.length}/500 characters
+                </p>
               </div>
 
               {/* Code Editor */}

@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { prism, vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { Search, Code, ArrowRight, X, Copy, Check, Download, ExternalLink } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Search, Code, ArrowRight, X, Copy, Check, Download } from 'lucide-react';
 import axios from 'axios';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
+import { downloadSnippetFile, getLanguageColor } from '../../utils/languages.js';
+import CodeBlock from '../Snippet/CodeBlock.jsx';
 
 function Collection() {
   const { isDark } = useTheme();
@@ -14,23 +14,41 @@ function Collection() {
   const [copySuccess, setCopySuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  const fetchAllSnippets = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await axios.get('/api/snippets');
+      setSnippets(response.data);
+      setError('');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load snippets');
+      setSnippets([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   // Fetch all public snippets on mount
   useEffect(() => {
-    const fetchAllSnippets = async () => {
-      setIsLoading(true);
-      try {
-        const response = await axios.get('/api/snippets');
-        setSnippets(response.data);
-        setError('');
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load snippets');
-        setSnippets([]);
-      } finally {
-        setIsLoading(false);
+    fetchAllSnippets();
+  }, [fetchAllSnippets]);
+
+  useEffect(() => {
+    if (!selectedSnippet) return;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSelectedSnippet(null);
+        setCopySuccess('');
       }
     };
-    fetchAllSnippets();
-  }, []);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedSnippet]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -41,8 +59,7 @@ function Collection() {
       .filter((tag) => tag)
       .join(',');
     if (!cleanedTags) {
-      setError('Please enter valid tags');
-      setSnippets([]);
+      await fetchAllSnippets();
       return;
     }
     setIsLoading(true);
@@ -55,13 +72,6 @@ function Collection() {
       setSnippets([]);
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleSearchIconClick = () => {
-    const form = document.querySelector('form');
-    if (form) {
-      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     }
   };
 
@@ -85,97 +95,9 @@ function Collection() {
     }
   };
 
-  const downloadCode = (snippet) => {
-    const fileExtensions = {
-      javascript: 'js',
-      python: 'py',
-      java: 'java',
-      cpp: 'cpp',
-      c: 'c',
-      html: 'html',
-      css: 'css',
-      react: 'jsx',
-      node: 'js',
-    };
-    
-    const extension = fileExtensions[snippet.language.toLowerCase()] || 'txt';
-    const fileName = `${snippet.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.${extension}`;
-    
-    const element = document.createElement('a');
-    const file = new Blob([snippet.code], { type: 'text/plain' });
-    element.href = URL.createObjectURL(file);
-    element.download = fileName;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-  };
+  const downloadCode = (snippet) => downloadSnippetFile(snippet);
 
-  const getLanguageColor = (language) => {
-    const colors = {
-      javascript: isDark
-        ? 'bg-yellow-900/30 text-yellow-400 border-yellow-600/30'
-        : 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      python: isDark
-        ? 'bg-blue-900/30 text-blue-400 border-blue-600/30'
-        : 'bg-blue-100 text-blue-800 border-blue-200',
-      java: isDark
-        ? 'bg-red-900/30 text-red-400 border-red-600/30'
-        : 'bg-red-100 text-red-800 border-red-200',
-      cpp: isDark
-        ? 'bg-purple-900/30 text-purple-400 border-purple-600/30'
-        : 'bg-purple-100 text-purple-800 border-purple-200',
-      c: isDark
-        ? 'bg-gray-900/30 text-gray-400 border-gray-600/30'
-        : 'bg-gray-100 text-gray-800 border-gray-200',
-      html: isDark
-        ? 'bg-orange-900/30 text-orange-400 border-orange-600/30'
-        : 'bg-orange-100 text-orange-800 border-orange-200',
-      css: isDark
-        ? 'bg-pink-900/30 text-pink-400 border-pink-600/30'
-        : 'bg-pink-100 text-pink-800 border-pink-200',
-      react: isDark
-        ? 'bg-cyan-900/30 text-cyan-400 border-cyan-600/30'
-        : 'bg-cyan-100 text-cyan-800 border-cyan-200',
-      node: isDark
-        ? 'bg-green-900/30 text-green-400 border-green-600/30'
-        : 'bg-green-100 text-green-800 border-green-200',
-      default: isDark
-        ? 'bg-indigo-900/30 text-indigo-400 border-indigo-600/30'
-        : 'bg-indigo-100 text-indigo-800 border-indigo-200',
-    };
-    return colors[language.toLowerCase()] || colors.default;
-  };
-
-  // Enhanced syntax highlighter styles
-  const getEnhancedSyntaxStyle = () => {
-    if (isDark) {
-      return {
-        ...vscDarkPlus,
-        'pre[class*="language-"]': {
-          ...vscDarkPlus['pre[class*="language-"]'],
-background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
-           border: '1px solid #1e2942',
-          borderRadius: '16px',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-        },
-        'code[class*="language-"]': {
-          ...vscDarkPlus['code[class*="language-"]'],
-          textShadow: '0 1px 2px rgba(0, 0, 0, 0.5)',
-        }
-      };
-    } else {
-      return {
-        ...prism,
-        'pre[class*="language-"]': {
-          ...prism['pre[class*="language-"]'],
-          background: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
-          border: '1px solid #cbd5e1',
-          borderRadius: '16px',
-          boxShadow: '0 4px 24px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8)',
-        }
-      };
-    }
-  };
+  const getBadgeColor = (language) => getLanguageColor(language, isDark);
 
   const bgClass = isDark
     ? 'min-h-screen transition-all duration-500 bg-gradient-to-br from-[#060913] via-[#0b101f] to-[#121a2e]'
@@ -205,12 +127,13 @@ background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
                 placeholder="Enter tags (comma-separated)"
-                className={`w-full px-6 py-4 ${textPrimary} bg-transparent rounded-full focus:outline-none placeholder:${textSecondary}`}
+                className={`w-full pl-6 pr-12 py-4 ${textPrimary} bg-transparent rounded-full focus:outline-none ${
+                  isDark ? 'placeholder-slate-400' : 'placeholder-gray-500'
+                }`}
                 aria-label="Search snippets by tags"
               />
               <button
-                type="button"
-                onClick={handleSearchIconClick}
+                type="submit"
                 aria-label="Search snippets"
                 className={`absolute right-4 top-1/2 transform -translate-y-1/2 ${
                   isDark ? 'text-orange-400 hover:text-orange-300' : 'text-orange-600 hover:text-orange-700'
@@ -262,7 +185,7 @@ background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
                     } relative backdrop-blur-sm`}
                   >
                     <div
-                      className={`absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-semibold border ${getLanguageColor(
+                      className={`absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-semibold border ${getBadgeColor(
                         snippet.language
                       )}`}
                     >
@@ -314,10 +237,20 @@ background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
 
       {/* Enhanced Modal for Snippet Details */}
       {selectedSnippet && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className={`relative ${cardBg} rounded-3xl p-6 sm:p-8 max-w-5xl w-full mx-4 max-h-[90vh] overflow-y-auto shadow-2xl border ${cardBorder} backdrop-blur-sm`}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+          onClick={closeModal}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            data-lenis-prevent
+            onClick={(e) => e.stopPropagation()}
+            className={`relative ${cardBg} rounded-3xl p-6 sm:p-8 max-w-5xl w-full mx-4 max-h-[90vh] overflow-y-auto shadow-2xl border ${cardBorder} backdrop-blur-sm`}
+          >
             <button
               onClick={closeModal}
+              aria-label="Close modal"
               className={`absolute top-4 right-4 p-2 rounded-full transition-all duration-300 z-10 ${
                 isDark ? 'text-gray-300 hover:text-orange-400 hover:bg-gray-800' : 'text-gray-600 hover:text-orange-500 hover:bg-gray-100'
               }`}
@@ -328,7 +261,7 @@ background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
             <div className="pr-10 clear-both">
               <div className="flex items-start justify-between mb-6">
                 <h2 className={`text-3xl font-bold ${textPrimary} flex-1`}>{selectedSnippet.title}</h2>
-                <div className={`ml-4 px-3 py-1 rounded-full text-sm font-semibold border ${getLanguageColor(selectedSnippet.language)}`}>
+                <div className={`ml-4 px-3 py-1 rounded-full text-sm font-semibold border ${getBadgeColor(selectedSnippet.language)}`}>
                   {selectedSnippet.language}
                 </div>
               </div>
@@ -401,50 +334,11 @@ background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
                 </div>
 
                 {/* Enhanced Syntax Highlighter */}
-                <div className="relative group">
-                  <SyntaxHighlighter
-                    language={selectedSnippet.language.toLowerCase()}
-                    style={getEnhancedSyntaxStyle()}
-                    customStyle={{
-                      borderRadius: '16px',
-                      padding: '24px',
-                      margin: 0,
-                      fontSize: '14px',
-                      lineHeight: '1.6',
-                      maxHeight: '600px',
-                      overflow: 'auto',
-                      position: 'relative',
-                      ...(isDark ? {
-                        background: 'linear-gradient(135deg, #060913 0%, #0f1626 100%)',
-                        border: '1px solid #1e2942',
-                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05)'
-                      } : {
-                        background: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
-                        border: '1px solid #cbd5e1',
-                        boxShadow: '0 4px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8)'
-                      })
-                    }}
-                    showLineNumbers={true}
-                    lineNumberStyle={{
-                      minWidth: '3em',
-                      paddingRight: '1em',
-                      color: isDark ? '#64748b' : '#94a3b8',
-                      fontSize: '12px',
-                      userSelect: 'none'
-                    }}
-                    wrapLines={true}
-                    wrapLongLines={true}
-                  >
-                    {selectedSnippet.code}
-                  </SyntaxHighlighter>
-                  
-                  {/* Decorative gradient overlay */}
-                  <div className={`absolute inset-0 rounded-16px pointer-events-none ${
-                    isDark 
-                      ? 'bg-gradient-to-r from-orange-500/5 via-transparent to-amber-500/5'
-                      : 'bg-gradient-to-r from-slate-100/20 via-transparent to-blue-100/20'
-                  }`} />
-                </div>
+                <CodeBlock
+                  code={selectedSnippet.code}
+                  language={selectedSnippet.language}
+                  isDark={isDark}
+                />
 
                 {/* Code metrics */}
                 <div className={`mt-4 flex items-center gap-4 text-sm ${textSecondary}`}>
