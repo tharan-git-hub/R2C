@@ -1,47 +1,83 @@
 const User = require('../models/User');
 const Snippet = require('../models/Snippet');
 
+const ALLOWED_PROFILE_FIELDS = [
+  'name',
+  'favoriteLanguage',
+  'bio',
+  'location',
+  'website',
+  'github',
+  'twitter',
+  'linkedin',
+];
+
+const isValidWebsiteUrl = (value) => {
+  if (value === '') return true;
+  const trimmed = value.trim();
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
+    return false;
+  }
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.includes('.');
+  } catch {
+    return false;
+  }
+};
+
 const updateProfile = async (req, res) => {
   try {
     const { profile } = req.body;
 
-    if (!profile) {
-      return res.status(400).json({ message: 'Profile data is required' });
+    if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+      return res.status(400).json({ message: 'Profile data must be a valid object' });
     }
 
-    if (profile.name && profile.name.length > 50) {
-      return res.status(400).json({ message: 'Name must be 50 characters or less' });
-    }
-    if (profile.bio && profile.bio.length > 500) {
-      return res.status(400).json({ message: 'Bio must be 500 characters or less' });
-    }
-    if (profile.location && profile.location.length > 100) {
-      return res.status(400).json({ message: 'Location must be 100 characters or less' });
-    }
-    if (profile.website && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+[/#?]?.*$/.test(profile.website)) {
-      return res.status(400).json({ message: 'Invalid website URL' });
-    }
-    if (profile.github && profile.github.length > 100) {
-      return res.status(400).json({ message: 'GitHub handle too long' });
-    }
-    if (profile.twitter && profile.twitter.length > 100) {
-      return res.status(400).json({ message: 'Twitter handle too long' });
-    }
-    if (profile.linkedin && profile.linkedin.length > 100) {
-      return res.status(400).json({ message: 'LinkedIn handle too long' });
+    const maxLengths = {
+      name: 50,
+      favoriteLanguage: 50,
+      bio: 500,
+      location: 100,
+      website: 200,
+      github: 100,
+      twitter: 100,
+      linkedin: 100,
+    };
+
+    const sanitizedProfile = {};
+    for (const field of ALLOWED_PROFILE_FIELDS) {
+      if (profile[field] === undefined) continue;
+      if (typeof profile[field] !== 'string') {
+        return res.status(400).json({ message: `${field} must be a string` });
+      }
+      const value = profile[field].trim();
+      if (value.length > maxLengths[field]) {
+        return res.status(400).json({ message: `${field} must be ${maxLengths[field]} characters or less` });
+      }
+      if (field === 'website' && !isValidWebsiteUrl(value)) {
+        return res.status(400).json({ message: 'Invalid website URL (only http/https URLs are allowed)' });
+      }
+      sanitizedProfile[field] = value;
     }
 
-    const user = await User.findById(req.user.id);
+    const user = await User.findById(req.user.id).select('-password');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    user.profile = { ...user.profile, ...profile };
+    for (const [field, value] of Object.entries(sanitizedProfile)) {
+      user.profile[field] = value;
+    }
     await user.save();
-    res.json(user);
+
+    const safeUser = user.toObject();
+    delete safeUser.password;
+    res.json(safeUser);
   } catch (error) {
     console.error(`[${new Date().toISOString()}] Update profile error:`, error);
-    res.status(400).json({ message: 'Server error' });
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -49,7 +85,7 @@ const getDashboard = async (req, res) => {
   try {
     const [user, snippets] = await Promise.all([
       User.findById(req.user.id).select('-password'),
-      Snippet.find({ userId: req.user.id }),
+      Snippet.find({ userId: req.user.id }).sort({ createdAt: -1 }),
     ]);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -57,7 +93,7 @@ const getDashboard = async (req, res) => {
     res.json({ user, snippets });
   } catch (error) {
     console.error(`[${new Date().toISOString()}] Get dashboard error:`, error);
-    res.status(400).json({ message: 'Server error' });
+    res.status(500).json({ message: 'Server error' });
   }
 };
 

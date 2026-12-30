@@ -1,7 +1,6 @@
 const jwt = require('jsonwebtoken');
 
 const authMiddleware = (req, res, next) => {
-
   const authHeader = req.header('Authorization');
   if (!authHeader) {
     return res.status(401).json({ message: 'No token provided' });
@@ -11,8 +10,7 @@ const authMiddleware = (req, res, next) => {
     return res.status(401).json({ message: 'Invalid token format. Use Bearer <token>' });
   }
 
-
-  const token = authHeader.replace('Bearer ', '');
+  const token = authHeader.slice(7).trim();
   if (!token) {
     return res.status(401).json({ message: 'No token provided' });
   }
@@ -21,7 +19,6 @@ const authMiddleware = (req, res, next) => {
     console.error(`[${new Date().toISOString()}] JWT_SECRET is not set in environment variables`);
     return res.status(500).json({ message: 'Server configuration error: JWT_SECRET not set' });
   }
-
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -35,5 +32,29 @@ const authMiddleware = (req, res, next) => {
     return res.status(401).json({ message: 'Invalid or expired token' });
   }
 };
+
+const optionalAuth = (req, res, next) => {
+  const authHeader = req.header('Authorization');
+  if (!authHeader || !authHeader.startsWith('Bearer ') || !process.env.JWT_SECRET) {
+    return next();
+  }
+
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    return next();
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.id) {
+      req.user = decoded;
+    }
+  } catch {
+    // Treat invalid/expired optional tokens as unauthenticated
+  }
+  next();
+};
+
+authMiddleware.optionalAuth = optionalAuth;
 
 module.exports = authMiddleware;
