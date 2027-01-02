@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 function Pagination({ page, totalPages, total, onPageChange }) {
   if (!totalPages || totalPages <= 1) return null;
   return (
-    <nav aria-label="Pagination" className="pagination mt-8">
+    <nav aria-label="Pagination" className="mt-8 flex flex-col items-center justify-between gap-3 sm:flex-row">
       <p className="pagination-info">
         Page <span className="font-semibold">{page}</span> of <span className="font-semibold">{totalPages}</span>
         {typeof total === 'number' && <> • <span className="font-semibold">{total}</span> {total === 1 ? 'snippet' : 'snippets'} </>}

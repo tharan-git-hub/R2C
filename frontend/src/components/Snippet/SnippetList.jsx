@@ -17,8 +17,9 @@ function DeleteModal({ show, snippet, onClose, onConfirm, formatDate }) {
   useEffect(() => { const d = dialogRef.current; if (d) { show ? d.showModal() : d.close(); } }, [show]);
   if (!show) return null;
   return (
-    <dialog ref={dialogRef} onCancel={(e) => { e.preventDefault(); onClose(); }} className="fixed inset-0 z-50 m-0 flex h-screen w-screen items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="card w-full max-w-md p-6">
+    <dialog ref={dialogRef} onCancel={(e) => { e.preventDefault(); onClose(); }} className="fixed inset-0 z-50 m-0 flex h-screen w-screen max-h-none max-w-none items-center justify-center p-4 bg-transparent backdrop:bg-black/65 backdrop:backdrop-blur-sm">
+      <button type="button" onClick={onClose} aria-label="Close delete dialog backdrop" className="fixed inset-0 h-full w-full cursor-default bg-black/65 backdrop-blur-sm" />
+      <div className="card relative z-10 w-full max-w-md p-6">
         <div className="flex items-center justify-between mb-4"><div className="flex items-center gap-2"><div className="p-2 rounded-lg bg-red-500/10"><Trash2 size={18} className="text-red-500" /></div><h3 className="text-h3">Delete Snippet</h3></div><button onClick={onClose} className="btn btn-ghost p-1.5" aria-label="Close"><X size={16} /></button></div>
         <div className="mb-5"><p className="text-body-sm text-neutral-600 dark:text-neutral-400 mb-3">Are you sure? This action cannot be undone.</p><div className="p-3 rounded-lg border border-neutral-200 bg-neutral-50 dark:border-border-primary dark:bg-neutral-900/30"><p className="font-medium text-sm text-neutral-900 dark:text-white">"{snippet?.title}"</p><p className="text-caption mt-1 text-neutral-500 dark:text-neutral-400">{snippet?.language} • {formatDate(snippet?.createdAt)}</p></div></div>
         <div className="flex gap-2"><button onClick={onClose} className="btn btn-secondary flex-1">Cancel</button><button onClick={onConfirm} className="btn btn-danger flex-1">Delete</button></div>
@@ -79,8 +80,8 @@ function SnippetList() {
   const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-neutral-50 dark:bg-bg-primary">
-      <div className="card w-full max-w-7xl p-6 lg:p-8 animate-fade-in-up">
+    <div className="min-h-[calc(100vh-3.5rem)] flex items-start justify-center px-4 py-10">
+      <div className="card w-full max-w-7xl p-5 sm:p-6 lg:p-8 animate-fade-in-up">
         <div className="text-center mb-6 animate-pulse-soft">
           <div className="inline-flex p-2.5 rounded-lg mb-3 bg-gradient-to-r from-[#FF5F1F] to-[#FF854D] transition-transform hover:scale-105"><Code2 size={28} className="text-white" /></div>
           <h1 className="text-h1 mb-1">My Snippets</h1>
@@ -88,47 +89,47 @@ function SnippetList() {
         </div>
 
         <div className="mb-6">
-          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-            <div className="flex flex-1 flex-col sm:flex-row gap-3">
-              <div className="relative flex-1"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" /><input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { setDebouncedQuery(searchQuery.trim()); setPage(1); } }} placeholder="Search title, code, description, tags..." aria-label="Search snippets" className="input pl-10" /></div>
-              <select value={languageFilter} onChange={(e) => { setLanguageFilter(e.target.value); setPage(1); }} aria-label="Language" className="input w-full sm:w-40"><option value="">All</option>{SUPPORTED_LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}</select>
-              <select value={sortBy} onChange={(e) => { setSortBy(e.target.value); setPage(1); }} aria-label="Sort" className="input w-full sm:w-36"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="relevance">Best Match</option><option value="title_asc">Title A–Z</option><option value="title_desc">Title Z–A</option></select>
-              {hasActiveFilters && <button type="button" onClick={resetSearch} className="btn btn-ghost btn-sm"><X size={14} /><span>Clear</span></button>}
+          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+            <div className="search-toolbar flex flex-1 flex-col sm:flex-row items-stretch sm:items-center p-1 min-w-0">
+              <div className="relative flex-1 min-w-0 flex items-center"><Search size={15} className="pointer-events-none absolute left-3 text-neutral-400" /><input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { setDebouncedQuery(searchQuery.trim()); setPage(1); } }} placeholder="Search title, code, description, tags..." aria-label="Search snippets" className="input-bare h-9 pl-9 pr-3" /></div>
+              <select value={languageFilter} onChange={(e) => { setLanguageFilter(e.target.value); setPage(1); }} aria-label="Language" className="input-bare h-9 w-full sm:w-40 px-3 border-t sm:border-t-0 sm:border-l border-neutral-200/80 dark:border-white/10 cursor-pointer"><option value="">All Languages</option>{SUPPORTED_LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}</select>
+              <select value={sortBy} onChange={(e) => { setSortBy(e.target.value); setPage(1); }} aria-label="Sort" className="input-bare h-9 w-full sm:w-36 px-3 border-t sm:border-t-0 sm:border-l border-neutral-200/80 dark:border-white/10 cursor-pointer"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="relevance">Best Match</option><option value="title_asc">Title A–Z</option><option value="title_desc">Title Z–A</option></select>
+              {hasActiveFilters && <button type="button" onClick={resetSearch} className="btn btn-ghost h-8 px-2.5 ml-1 shrink-0 text-neutral-500 hover:text-[#FF5F1F]"><X size={14} /><span>Clear</span></button>}
             </div>
-            <Link to="/mysnippet/new" className="btn btn-primary"><Plus size={15} className="mr-1" />New Snippet</Link>
+            <Link to="/mysnippet/new" className="btn btn-primary h-11 px-4 shrink-0"><Plus size={15} />New Snippet</Link>
           </div>
-          {tagsFilter.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-caption text-neutral-500">Filters:</span>{tagsFilter.map(t => (<button key={t} onClick={() => toggleTag(t)} className="badge badge-primary gap-1">#{t}<X size={10} /></button>))}</div>}
+          {tagsFilter.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-caption text-neutral-500">Filters:</span>{tagsFilter.map(t => (<button key={t} onClick={() => toggleTag(t)} className="badge badge-primary gap-1 cursor-pointer">#{t}<X size={10} /></button>))}</div>}
         </div>
 
         {error && <div className="p-3 rounded-lg mb-5 flex items-center gap-2 animate-fade-in bg-red-50 border border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-400"><AlertCircle size={16} /><span className="text-sm">{error}</span></div>}
         {isLoading && <SnippetSkeletonGrid count={6} isDark={isDark} />}
 
         {!isLoading && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
             {snippets.length > 0 ? (
               snippets.map((s) => (
-                <article key={s._id} className="card group flex flex-col h-full">
-                  <div className="p-4 border-b border-neutral-200 dark:border-border-primary">
-                    <div className="flex items-start justify-between mb-3">
-                      <h3 className="text-h4 line-clamp-2 pr-2 group-hover:text-[#FF5F1F] transition-colors">{s.title}</h3>
-                      <span className={`badge badge-success flex items-center gap-1 px-2 py-0.5 text-xs ${s.isPublic ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-600/30' : 'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700'}`}>
-                        {s.isPublic ? <> <Globe size={11} className="mr-1" />Public </> : <> <Lock size={11} className="mr-1" />Private </>}
+                <article key={s._id} className="card group flex flex-col h-full min-w-0">
+                  <div className="p-5 flex-1 flex flex-col min-w-0 border-b border-neutral-200/80 dark:border-border-primary">
+                    <div className="flex items-start justify-between gap-3 mb-3 min-w-0">
+                      <h3 className="text-h4 min-w-0 flex-1 line-clamp-2 break-words group-hover:text-[#FF5F1F] transition-colors">{s.title}</h3>
+                      <span className={`badge shrink-0 flex items-center gap-1 px-2 py-0.5 text-[11px] whitespace-nowrap ${s.isPublic ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-600/30' : 'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-bg-tertiary dark:text-neutral-300 dark:border-border-secondary'}`}>
+                        {s.isPublic ? <> <Globe size={11} />Public </> : <> <Lock size={11} />Private </>}
                       </span>
                     </div>
-                    <p className="text-body-sm text-neutral-600 dark:text-neutral-400 line-clamp-2 mb-3">{s.description || 'No description'}</p>
-                    <div className="flex items-center mb-3"><span className="badge badge-primary px-2.5 py-0.5 text-xs"><Code2 size={11} className="mr-1" />{s.language}</span></div>
-                    <div className="flex flex-wrap gap-1.5 mb-3">
-                      {s.tags.slice(0, 3).map(tag => (<button key={tag} onClick={() => toggleTag(tag)} className={`badge badge-outline text-xs transition-colors ${isTagActive(tag) ? 'badge-primary' : ''}`}>#{tag}</button>))}
-                      {s.tags.length > 3 && <span className="badge badge-secondary text-xs">+{s.tags.length - 3}</span>}
+                    <p className="text-body-sm text-neutral-600 dark:text-neutral-400 line-clamp-2 break-words mb-3 flex-1 min-h-[2.6rem]">{s.description || 'No description provided.'}</p>
+                    <div className="flex items-center mb-3 min-w-0"><span className="badge badge-primary px-2.5 py-0.5 text-xs max-w-full truncate"><Code2 size={11} className="mr-1 shrink-0" />{s.language}</span></div>
+                    <div className="flex flex-wrap items-center gap-1.5 mb-3 min-h-[1.5rem] overflow-hidden">
+                      {s.tags.slice(0, 3).map(tag => (<button key={tag} onClick={() => toggleTag(tag)} className={`badge badge-outline text-xs max-w-[140px] truncate cursor-pointer transition-colors ${isTagActive(tag) ? 'badge-primary' : ''}`}>#{tag}</button>))}
+                      {s.tags.length > 3 && <span className="badge badge-secondary text-xs shrink-0">+{s.tags.length - 3}</span>}
                     </div>
-                    <div className="flex items-center text-caption text-neutral-500 dark:text-neutral-400"><Calendar size={11} className="mr-1.5" />{formatDate(s.createdAt)}</div>
+                    <div className="flex items-center text-caption text-neutral-500 dark:text-neutral-400 mt-auto"><Calendar size={12} className="mr-1.5 shrink-0" /><span className="truncate">{formatDate(s.createdAt)}</span></div>
                   </div>
-                  <div className="p-4">
-                    <div className="flex gap-2">
-                      <Link to={`/mysnippet/${s._id}`} state={{ fromList: true }} className="btn btn-secondary flex-1"><Eye size={13} /><span className="ml-1">View</span></Link>
-                      <Link to={`/mysnippet/edit/${s._id}`} className="btn btn-primary flex-1"><Edit3 size={13} /><span className="ml-1">Edit</span></Link>
-                      {s.isPublic && <button onClick={() => copyLink(s._id)} className="btn btn-ghost p-2" aria-label={`Share ${s.title}`} title="Copy link"><Share2 size={14} /></button>}
-                      <button onClick={() => openDelete(s)} className="btn btn-ghost p-2 text-red-500 hover:text-red-600 dark:hover:text-red-400" aria-label={`Delete ${s.title}`}><Trash2 size={14} /></button>
+                  <div className="p-4 bg-neutral-50/40 dark:bg-bg-secondary/40">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Link to={`/mysnippet/${s._id}`} state={{ fromList: true }} className="btn btn-secondary btn-sm flex-1 min-w-0"><Eye size={13} className="shrink-0" /><span className="truncate">View</span></Link>
+                      <Link to={`/mysnippet/edit/${s._id}`} className="btn btn-primary btn-sm flex-1 min-w-0"><Edit3 size={13} className="shrink-0" /><span className="truncate">Edit</span></Link>
+                      {s.isPublic && <button onClick={() => copyLink(s._id)} className="btn btn-secondary btn-sm p-2 shrink-0" aria-label={`Share ${s.title}`} title="Copy link"><Share2 size={14} /></button>}
+                      <button onClick={() => openDelete(s)} className="btn btn-ghost btn-sm p-2 shrink-0 text-red-500 hover:text-red-600 dark:hover:text-red-400" aria-label={`Delete ${s.title}`}><Trash2 size={14} /></button>
                     </div>
                   </div>
                 </article>

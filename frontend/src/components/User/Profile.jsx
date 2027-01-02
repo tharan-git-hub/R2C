@@ -45,10 +45,10 @@ function Profile() {
 
   const langs = ['JavaScript', 'Python', 'Java', 'TypeScript', 'Go', 'Rust', 'C++', 'C#', 'PHP', 'Ruby', 'Swift', 'Kotlin', 'Dart', 'Scala'];
 
-  if (isLoading) return <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-bg-primary"><div className="text-center"><Loader2 size={40} className="animate-spin mb-3 text-[#FF5F1F]" /><p className="text-body-sm text-neutral-500 dark:text-neutral-400">Loading profile...</p></div></div>;
+  if (isLoading) return <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center"><div className="text-center"><Loader2 size={40} className="animate-spin mb-3 text-[#FF5F1F] mx-auto" /><p className="text-body-sm text-neutral-500 dark:text-neutral-400">Loading profile...</p></div></div>;
 
   return (
-    <div className="min-h-screen py-8 bg-neutral-50 dark:bg-bg-primary">
+    <div className="min-h-[calc(100vh-3.5rem)] py-8">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-6">
           <div className="p-1 rounded-xl border border-neutral-200 dark:border-border-primary bg-white/50 dark:bg-neutral-900/50 backdrop-blur">
@@ -64,8 +64,8 @@ function Profile() {
         {success && <div className="mb-5 p-3 rounded-lg flex items-center gap-2 animate-fade-in bg-green-50 border border-green-200 text-green-700 dark:bg-green-900/20 dark:border-green-700 dark:text-green-400"><CheckCircle size={16} /><span className="font-medium text-sm">{success}</span></div>}
 
         <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="card">
+          <div className="grid gap-6 lg:grid-cols-3 items-start">
+            <div className="card p-6">
               <div className="text-center">
                 <div className="w-24 h-24 mx-auto mb-4 rounded-full bg-gradient-to-r from-[#FF5F1F] to-[#FF854D] flex items-center justify-center"><User size={44} className="text-white" /></div>
                 <h3 className="text-h3 mb-1">{form.name || 'Your Name'}</h3>
@@ -76,7 +76,7 @@ function Profile() {
 
             <div className="lg:col-span-2 space-y-6">
               {tab === 'profile' && (
-                <div className="card space-y-6">
+                <div className="card p-6 space-y-6">
                   <h2 className="text-h3 mb-4">Basic Information</h2>
                   <div className="grid gap-4 md:grid-cols-2">
                     <div><label className="label">Full Name</label><input value={form.name} onChange={e => change('name', e.target.value)} placeholder="Your name" className="input" />{errors.name && <p className="text-red-500 text-caption mt-1">{errors.name}</p>}</div>
@@ -89,7 +89,7 @@ function Profile() {
               )}
 
               {tab === 'social' && (
-                <div className="card space-y-5">
+                <div className="card p-6 space-y-5">
                   <h2 className="text-h3 mb-4">Social Links</h2>
                   <div className="space-y-4">
                     {[{ icon: Globe, label: 'Website', field: 'website', ph: 'https://yoursite.com' }, { icon: Github, label: 'GitHub', field: 'github', ph: 'username' }, { icon: Twitter, label: 'Twitter', field: 'twitter', ph: '@handle' }, { icon: Linkedin, label: 'LinkedIn', field: 'linkedin', ph: 'profile' }].map(s => (
@@ -103,9 +103,9 @@ function Profile() {
               )}
 
               {tab === 'prefs' && (
-                <div className="card">
+                <div className="card p-6">
                   <h2 className="text-h3 mb-4">Preferences</h2>
-                  <div className="p-4 rounded-xl border border-[#FF5F1F]/20 bg-[#FF5F1F]/5 dark:bg-[#FF5F1F]/5">
+                  <div className="p-4 rounded-xl bg-[#FF5F1F]/8 dark:bg-[#FF5F1F]/10">
                     <p className="text-body-sm font-medium mb-1">Preferences panel coming soon</p>
                     <p className="text-caption text-neutral-600 dark:text-neutral-400">Notification settings, visibility controls, and theme options will be available here.</p>
                   </div>

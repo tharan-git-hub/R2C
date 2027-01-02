@@ -12,7 +12,7 @@ const FEATURES = [
 
 function Features() {
   return (
-    <div className="min-h-[calc(100vh-4rem)] transition-colors duration-300 bg-neutral-50 dark:bg-bg-primary text-neutral-900 dark:text-white">
+    <div className="min-h-[calc(100vh-3.5rem)] transition-colors duration-300 text-neutral-900 dark:text-white">
       <section className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
         <div className="mb-12 max-w-2xl">
           <p className="mb-2 text-caption font-semibold uppercase tracking-wider text-orange-500">Capabilities</p>
@@ -28,7 +28,7 @@ function Features() {
             const Icon = feature.icon;
             return (
               <div key={feature.title} className="card p-6">
-                <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-600 dark:border-orange-800 dark:bg-orange-900/30 dark:text-orange-400">
+                <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#FF5F1F]/12 text-[#FF5F1F]">
                   <Icon size={18} />
                 </div>
                 <h2 className="mb-2 text-h4">{feature.title}</h2>

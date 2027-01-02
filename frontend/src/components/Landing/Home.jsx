@@ -20,9 +20,9 @@ const HIGHLIGHTS = [
 
 function Home() {
   return (
-    <div className="min-h-[calc(100vh-4rem)] transition-colors duration-300 bg-neutral-50 dark:bg-bg-primary text-neutral-900 dark:text-white">
+    <div className="min-h-[calc(100vh-3.5rem)] transition-colors duration-300 text-neutral-900 dark:text-white">
       {/* Hero */}
-      <section className="border-b border-neutral-200 dark:border-border-primary">
+      <section className="border-b border-neutral-200/80 dark:border-border-primary/80">
         <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-2 lg:items-center lg:py-24">
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium border-neutral-200 bg-white dark:border-border-primary dark:bg-bg-card dark:text-neutral-300">
@@ -50,7 +50,7 @@ function Home() {
           </div>
 
           {/* Code preview card */}
-          <div className="card overflow-hidden bg-neutral-950 border-neutral-800 dark:bg-neutral-950 dark:border-neutral-800 shadow-xl">
+          <div className="overflow-hidden rounded-xl border border-white/10 bg-[#121212]/90 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.75),0_0_32px_-10px_rgba(255,95,31,0.28)] backdrop-blur-md">
             <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
@@ -85,7 +85,7 @@ function Home() {
             const Icon = item.icon;
             return (
               <div key={item.title} className="card p-5">
-                <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-600 dark:border-orange-800 dark:bg-orange-900/30 dark:text-orange-400">
+                <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#FF5F1F]/12 text-[#FF5F1F]">
                   <Icon size={18} />
                 </div>
                 <h2 className="mb-1.5 text-h4">{item.title}</h2>
@@ -97,7 +97,7 @@ function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t py-8 border-neutral-200 dark:border-border-primary">
+      <footer className="glass-chrome border-t py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 text-xs sm:flex-row text-neutral-500 dark:text-neutral-400">
           <span>R2C — Ready to Code</span>
           <div className="flex items-center gap-5">

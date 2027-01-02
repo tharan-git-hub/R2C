@@ -31,7 +31,7 @@ function Navbar({ onOpenSearch }) {
   ];
 
   return (
-    <nav className="sticky top-0 z-50 h-14 transition-colors var(--transition-base) bg-white/80 dark:bg-bg-primary/80 backdrop-blur-xl border-b border-neutral-200 dark:border-border-primary" role="navigation" aria-label="Main navigation">
+    <nav className="glass-chrome sticky top-0 z-50 h-14 transition-colors duration-200 border-b" role="navigation" aria-label="Main navigation">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-full">
         <div className="flex items-center justify-between h-full">
           <Link to={isAuthenticated ? '/dashboard' : '/'} className="flex items-center space-x-2 font-bold text-lg tracking-tight transition-colors group text-neutral-900 dark:text-white group-hover:text-[#FF5F1F] dark:group-hover:text-[#FF5F1F]" aria-label="R2C Home">

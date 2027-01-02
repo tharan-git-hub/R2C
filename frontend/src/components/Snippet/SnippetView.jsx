@@ -32,11 +32,11 @@ function SnippetView() {
   const download = () => downloadSnippetFile(snippet);
   const badgeColor = getLanguageColor(snippet.language, isDark);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-bg-primary"><div className="text-center"><div className="animate-spin w-10 h-10 border-3 border-[#FF5F1F] border-t-transparent rounded-full mx-auto mb-3" /><p className="text-body text-neutral-600 dark:text-neutral-400">Loading snippet...</p></div></div>;
-  if (error) return <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg:bg-primary"><div className="p-4 rounded-lg flex items-center gap-2 animate-fade-in bg-red-50 border border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-400"><AlertCircle size={16} /><span className="text-sm">{error}</span></div></div>;
+  if (loading) return <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center"><div className="text-center"><div className="animate-spin w-10 h-10 border-3 border-[#FF5F1F] border-t-transparent rounded-full mx-auto mb-3" /><p className="text-body text-neutral-600 dark:text-neutral-400">Loading snippet...</p></div></div>;
+  if (error) return <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4"><div className="p-4 rounded-lg flex items-center gap-2 animate-fade-in bg-red-50 border border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-400"><AlertCircle size={16} /><span className="text-sm">{error}</span></div></div>;
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-neutral-50 dark:bg-bg-primary">
+    <div className="min-h-[calc(100vh-3.5rem)] flex items-start justify-center px-4 py-10">
       <div className="card w-full max-w-4xl p-6 lg:p-8 animate-slide-in-up">
         <button onClick={back} className="btn btn-ghost mb-5"><ArrowLeft size={16} /><span className="ml-1">Back</span></button>
 

@@ -6,6 +6,7 @@ import { ThemeProvider } from './Theme/ThemeContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import Home from './components/Landing/Home.jsx';
 import CommandPalette from './components/UI/CommandPalette.jsx';
+import NeuralBackground from './components/UI/NeuralBackground.jsx';
 
 const Features = lazy(() => import('./components/Landing/Features.jsx'));
 const Collection = lazy(() => import('./components/Landing/Collection.jsx'));
@@ -45,9 +46,12 @@ function AppInner() {
   }, []);
 
   return (
-    <div className="app min-h-screen transition-colors duration-300 bg-neutral-50 dark:bg-bg-primary">
+    <div className="app relative min-h-screen overflow-x-clip text-neutral-900 dark:text-text-primary">
+      <NeuralBackground />
+      <div className="relative z-10 min-h-screen flex flex-col">
       <Navbar onOpenSearch={() => setIsPaletteOpen(true)} />
       <CommandPalette isOpen={isPaletteOpen} onClose={() => setIsPaletteOpen(false)} />
+      <main className="flex-1">
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Public Routes */}
@@ -102,6 +106,8 @@ function AppInner() {
           />
         </Routes>
       </Suspense>
+      </main>
+      </div>
     </div>
   );
 }

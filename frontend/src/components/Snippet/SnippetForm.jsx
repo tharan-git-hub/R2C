@@ -69,8 +69,8 @@ function SnippetForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-neutral-50 dark:bg-bg-primary">
-      <div className="card w-full max-w-2xl p-6 lg:p-8 animate-fade-in-up">
+    <div className="min-h-[calc(100vh-3.5rem)] flex items-start justify-center px-4 py-10">
+      <div className="card w-full max-w-3xl p-6 lg:p-8 animate-fade-in-up">
         <button onClick={() => navigate('/mysnippet')} className="btn btn-ghost mb-5"><ArrowLeft size={16} /><span className="ml-1">Back</span></button>
 
         <div className="text-center mb-6 animate-pulse-soft">

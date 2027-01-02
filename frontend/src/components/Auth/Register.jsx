@@ -39,7 +39,7 @@ function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 animate-fade-in-up bg-neutral-50 dark:bg-bg-primary">
+    <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 py-12 animate-fade-in-up">
       <div className="card w-full max-w-md p-8">
         <div className="text-center mb-8 animate-fade-in-up">
           <div className="inline-flex p-3 rounded-lg mb-4 bg-gradient-to-r from-[#FF5F1F] to-[#FF854D] transition-transform hover:scale-105"><UserPlus size={28} className="text-white" /></div>
