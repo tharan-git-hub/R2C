@@ -1,148 +1,162 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { Code, Heart, ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Code2, Globe, Lock, Search, Tag, Terminal } from 'lucide-react';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
 
+const SAMPLE_LINES = [
+  { num: '1', text: 'export function debounce(fn, delay = 250) {', cls: 'text-sky-400' },
+  { num: '2', text: '  let timer;', cls: 'text-slate-300' },
+  { num: '3', text: '  return (...args) => {', cls: 'text-slate-300' },
+  { num: '4', text: '    clearTimeout(timer);', cls: 'text-amber-300' },
+  { num: '5', text: '    timer = setTimeout(() => fn(...args), delay);', cls: 'text-emerald-300' },
+  { num: '6', text: '  };', cls: 'text-slate-300' },
+  { num: '7', text: '}', cls: 'text-sky-400' },
+];
+
+const HIGHLIGHTS = [
+  {
+    icon: Terminal,
+    title: 'Syntax-aware editor',
+    detail: 'Write snippets in CodeMirror 6 with live highlighting, bracket matching, and tab indentation.',
+  },
+  {
+    icon: Tag,
+    title: 'Tag-based organization',
+    detail: 'Group snippets by language and tag so utility code stays searchable across projects.',
+  },
+  {
+    icon: Lock,
+    title: 'Private by default',
+    detail: 'Keep internal snippets private, or flip any snippet public to generate a shareable link.',
+  },
+  {
+    icon: Search,
+    title: 'Fast retrieval',
+    detail: 'Filter personal or public snippets, copy to clipboard, or download with proper file extensions.',
+  },
+];
 
 function Home() {
+  const { isDark } = useTheme();
 
- const { isDark } = useTheme();
-
-  
-
-  const bgClass = isDark
-    ? "min-h-screen transition-all duration-500 bg-gradient-to-br from-[#060913] via-[#0b101f] to-[#121a2e]"
-    : "min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50";
-
-
-  const textPrimary = isDark ? "text-white" : "text-gray-800";
-  const textSecondary = isDark ? "text-slate-400" : "text-gray-600";
-  const cardBg = isDark ? "bg-[#0f1626]/80 backdrop-blur-md" : "bg-white";
-  const cardBorder = isDark ? "border-[#1e2942]/60" : "border-orange-100";
+  const pageBg = isDark ? 'bg-[#060913] text-white' : 'bg-[#fafaf9] text-gray-900';
+  const muted = isDark ? 'text-slate-400' : 'text-gray-600';
+  const border = isDark ? 'border-[#1e2942]' : 'border-gray-200';
+  const cardBg = isDark ? 'bg-[#0f1626]' : 'bg-white';
 
   return (
-    <div className={bgClass}>
-      {/* Header */}
-      <header className="relative overflow-hidden">
-        <div className={`absolute inset-0 ${isDark ? 'bg-gradient-to-r from-orange-900/10 via-amber-900/10 to-yellow-900/10' : 'bg-gradient-to-r from-orange-200/20 via-amber-200/20 to-yellow-200/20'}`}></div>
-        <div className="relative max-w-6xl mx-auto px-6 py-20">
-          <div className="text-center">
-            
-            <div className="absolute top-10 left-10 text-6xl text-orange-300 opacity-60 animate-bounce font-mono">{"{ }"}</div>
-            <div className="absolute top-20 right-20 text-5xl text-amber-300 opacity-60 animate-pulse font-mono">{"< />"}</div>
-            <div className="absolute bottom-10 left-1/4 text-4xl text-yellow-300 opacity-60 animate-bounce delay-300 font-mono">{"[ ]"}</div>
-            <div className="absolute top-1/2 right-10 text-3xl text-orange-400 opacity-40 animate-pulse delay-500 font-mono">{"( )"}</div>
-            
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-r from-orange-400 to-amber-500 rounded-full mb-8 shadow-lg animate-pulse">
-              <Code className="w-10 h-10 text-white" />
+    <div className={`min-h-[calc(100vh-4rem)] transition-colors duration-300 ${pageBg}`}>
+      {/* Hero */}
+      <section className={`border-b ${border}`}>
+        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-2 lg:items-center lg:py-24">
+          <div>
+            <div
+              className={`mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${
+                isDark
+                  ? 'border-[#1e2942] bg-[#0f1626] text-slate-300'
+                  : 'border-gray-200 bg-white text-gray-700'
+              }`}
+            >
+              <Code2 size={14} className="text-orange-500" />
+              R2C — Code Snippet Manager
             </div>
-            
-            <h1 className={`text-6xl font-bold ${textPrimary} mb-6 leading-tight`}>
-              Welcome to{' '}
-              <span className="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 bg-clip-text text-transparent">
-                Ready to Code
-              </span>
+
+            <h1 className="mb-5 text-4xl font-bold tracking-tight sm:text-5xl">
+              Your reusable code, organized and ready to share.
             </h1>
-            
-            <p className={`text-xl ${textSecondary} mb-8 max-w-2xl mx-auto leading-relaxed`}>
-              Store, manage, and share your code snippets with incredible enthusiasm! The most exciting way to organize your code! 🔥
+
+            <p className={`mb-8 max-w-xl text-base leading-relaxed sm:text-lg ${muted}`}>
+              Save snippets in a syntax-aware editor, organize them by language and tags, and
+              share public links with clean highlighting and one-click downloads.
             </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 to="/register"
-                className="group bg-gradient-to-r from-orange-500 to-amber-600 text-white px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 flex items-center gap-2"
+                className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-700"
               >
-                Get Started
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <Link
-                to="/features"
-                className={`${cardBg} ${textPrimary} ${cardBorder} px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 border-2 ${isDark ? 'hover:border-orange-500' : 'hover:border-orange-300'}`}
-              >
-                Learn More
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Why Section */}
-      <section className={`py-20 ${isDark ? 'bg-[#0f1626]/50' : 'bg-white/50'} backdrop-blur-sm`}>
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <div className={`inline-flex items-center gap-2 ${isDark ? 'bg-orange-900/50 text-orange-300' : 'bg-orange-100 text-orange-700'} px-4 py-2 rounded-full text-sm font-medium mb-6`}>
-            <Sparkles className="w-4 h-4" />
-            Why Choose Us?
-          </div>
-          
-          <h2 className={`text-4xl font-bold ${textPrimary} mb-6`}>
-            Why Ready to Code?
-          </h2>
-          
-          <p className={`text-lg ${textSecondary} leading-relaxed max-w-3xl mx-auto`}>
-            Code Snippet Manager is your ultimate platform for organizing code snippets with unmatched enthusiasm! 
-            Whether you're a developer, student, or coding enthusiast, our tool ignites your passion for clean, 
-            organized code. Join thousands of energized developers who've supercharged their coding journey! 🚀✨
-          </p>
-        </div>
-      </section>
-        
-         
-
-      {/* CTA Section */}
-      <section className={`py-20 ${isDark ? 'bg-[#060913]' : 'bg-white'}`}>
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <div className={`${isDark ? 'bg-gradient-to-r from-[#0f1626] to-[#131b2e] border-[#1e2942]/60' : 'bg-gradient-to-r from-orange-50 to-amber-50 border-orange-100'} rounded-3xl p-12 border relative overflow-hidden`}>
-            <div className="absolute top-4 left-4 text-3xl text-orange-300 opacity-30 font-mono animate-pulse">{"=>"}</div>
-            <div className="absolute bottom-4 right-4 text-2xl text-amber-300 opacity-30 font-mono animate-bounce">{"( )"}</div>
-            
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-orange-400 to-amber-500 rounded-full mb-8">
-              <Heart className="w-8 h-8 text-white" />
-            </div>
-            
-            <h2 className={`text-4xl font-bold ${textPrimary} mb-6`}>
-              Ready to energize your code?
-            </h2>
-            
-            <p className={`text-lg ${textSecondary} mb-8 max-w-2xl mx-auto`}>
-              Start your exciting journey with Code Snippet Manager today and experience the thrill of organized coding!
-            </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                to="/register"
-                className="group bg-gradient-to-r from-orange-500 to-amber-600 text-white px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 flex items-center justify-center gap-2"
-              >
-                Get Started
-                <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+                Get started
+                <ArrowRight size={16} />
               </Link>
               <Link
                 to="/collection"
-                className={`${cardBg} ${textPrimary} ${cardBorder} px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 border-2 ${isDark ? 'hover:border-orange-500' : 'hover:border-orange-300'}`}
+                className={`inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-semibold transition-colors ${
+                  isDark
+                    ? 'border-[#1e2942] bg-[#0f1626] text-slate-200 hover:bg-[#131b2e]'
+                    : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
+                }`}
               >
-                Collection
+                <Globe size={15} />
+                Browse public snippets
               </Link>
             </div>
           </div>
+
+          {/* Code preview card */}
+          <div className={`overflow-hidden rounded-xl border shadow-xl ${border} bg-[#0b101f]`}>
+            <div className="flex items-center justify-between border-b border-[#1e2942] px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
+                <span className="ml-2 font-mono text-xs text-slate-400">debounce.js</span>
+              </div>
+              <span className="rounded-md border border-yellow-600/30 bg-yellow-900/30 px-2 py-0.5 text-[11px] font-medium text-yellow-400">
+                JavaScript
+              </span>
+            </div>
+            <pre className="overflow-x-auto p-5 font-mono text-xs leading-6 sm:text-sm">
+              <code>
+                {SAMPLE_LINES.map((line) => (
+                  <div key={line.num} className="flex gap-4">
+                    <span className="w-4 select-none text-right text-slate-600">{line.num}</span>
+                    <span className={line.cls}>{line.text}</span>
+                  </div>
+                ))}
+              </code>
+            </pre>
+            <div className="flex items-center justify-between border-t border-[#1e2942] px-4 py-2 text-xs text-slate-400">
+              <span>#utility #performance</span>
+              <span>Public • Ready to copy</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Capabilities grid */}
+      <section className="mx-auto max-w-6xl px-6 py-16">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {HIGHLIGHTS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className={`rounded-xl border p-5 transition-colors ${border} ${cardBg}`}
+              >
+                <div
+                  className={`mb-3 inline-flex h-9 w-9 items-center justify-center rounded-lg border ${
+                    isDark
+                      ? 'border-[#1e2942] bg-[#131b2e] text-orange-400'
+                      : 'border-orange-200 bg-orange-50 text-orange-600'
+                  }`}
+                >
+                  <Icon size={18} />
+                </div>
+                <h2 className="mb-1.5 text-sm font-semibold">{item.title}</h2>
+                <p className={`text-sm leading-relaxed ${muted}`}>{item.detail}</p>
+              </div>
+            );
+          })}
         </div>
       </section>
 
       {/* Footer */}
-      <footer className={`py-3 ${isDark ? 'bg-[#060913] border-[#1e2942]/60' : 'bg-orange-50 border-orange-200'} border-t`}>
-        <div className="max-w-6xl mx-auto px-6 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-r from-orange-400 to-amber-500 rounded-full mb-4">
-            <Code className="w-6 h-6 text-white" />
-          </div>
-          
-          <p className={`${textSecondary} mb-4`}>
-            Made with 🧡 for developers who love energetic, organized code
-          </p>
-          
-          <div className={`flex justify-center gap-6 text-sm ${isDark ? 'text-orange-300' : 'text-orange-600'}`}>
-            {/* <a href="#" className={`${isDark ? 'hover:text-orange-200' : 'hover:text-orange-700'} transition-colors`}>Privacy</a>
-            <a href="#" className={`${isDark ? 'hover:text-orange-200' : 'hover:text-orange-700'} transition-colors`}>Terms</a>
-            <a href="#" className={`${isDark ? 'hover:text-orange-200' : 'hover:text-orange-700'} transition-colors`}>Support</a>
-            <a href="#" className={`${isDark ? 'hover:text-orange-200' : 'hover:text-orange-700'} transition-colors`}>Blog</a> */}
+      <footer className={`border-t py-8 ${border}`}>
+        <div className={`mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 text-xs sm:flex-row ${muted}`}>
+          <span>R2C — Ready to Code</span>
+          <div className="flex items-center gap-5">
+            <Link to="/features" className="hover:underline">Features</Link>
+            <Link to="/collection" className="hover:underline">Collection</Link>
+            <Link to="/login" className="hover:underline">Sign in</Link>
           </div>
         </div>
       </footer>

@@ -1,134 +1,122 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { Code, Tag, Share2, Search, User, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, Code2, Download, Lock, Search, Share2, Tag } from 'lucide-react';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
 
+const FEATURES = [
+  {
+    icon: Code2,
+    title: 'CodeMirror 6 editor',
+    description:
+      'Live syntax highlighting, line numbers, bracket matching, and tab indentation across 15+ languages.',
+  },
+  {
+    icon: Tag,
+    title: 'Tag & visibility controls',
+    description:
+      'Organize snippets with tags and switch each snippet between private storage and public sharing.',
+  },
+  {
+    icon: Search,
+    title: 'Case-insensitive tag search',
+    description:
+      'Find personal or public snippets quickly using comma-separated tags with escaped regex matching.',
+  },
+  {
+    icon: Share2,
+    title: 'Direct share links',
+    description:
+      'Copy clean permalinks for public snippets with author attribution and creation timestamps.',
+  },
+  {
+    icon: Download,
+    title: 'One-click export',
+    description:
+      'Copy snippet contents to the clipboard or download files with the matching language extension.',
+  },
+  {
+    icon: Lock,
+    title: 'Hardened REST API',
+    description:
+      'Protected by Zod schema validation, JWT verification, CORS allowlists, bcrypt hashing, and rate limits.',
+  },
+];
 
 function Features() {
   const { isDark } = useTheme();
-
-  const features = [
-    {
-      icon: <Code className="w-8 h-8" />,
-      title: "Create and Edit Snippets",
-      description: "Easily add and modify code snippets with support for multiple languages."
-    },
-    {
-      icon: <Tag className="w-8 h-8" />,
-      title: "Organize with Tags",
-      description: "Categorize snippets using tags for quick retrieval."
-    },
-    {
-      icon: <Share2 className="w-8 h-8" />,
-      title: "Public Sharing",
-      description: "Share your snippets with the community by marking them as public."
-    },
-    {
-      icon: <Search className="w-8 h-8" />,
-      title: "Search Snippets",
-      description: "Find your own or public snippets using tag-based search."
-    },
-    {
-      icon: <User className="w-8 h-8" />,
-      title: "Profile Customization",
-      description: "Personalize your profile with name, bio, and favorite language."
-    },
-    {
-      icon: <Lock className="w-8 h-8" />,
-      title: "Secure Authentication",
-      description: "Safe login and signup with JWT-based security."
-    }
-  ];
-
-  const bgClass = isDark
-    ? "min-h-screen transition-all duration-500 bg-gradient-to-br from-[#060913] via-[#0b101f] to-[#121a2e]"
-    : "min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50";
-
-
-  const textPrimary = isDark ? "text-white" : "text-gray-800";
-  const textSecondary = isDark ? "text-slate-400" : "text-gray-600";
-  const cardBg = isDark ? "bg-[#0f1626]/80 backdrop-blur-md" : "bg-white";
-  const cardBorder = isDark ? "border-[#1e2942]/60" : "border-orange-100";
+  const pageBg = isDark ? 'bg-[#060913] text-white' : 'bg-[#fafaf9] text-gray-900';
+  const muted = isDark ? 'text-slate-400' : 'text-gray-600';
+  const border = isDark ? 'border-[#1e2942]' : 'border-gray-200';
+  const cardBg = isDark ? 'bg-[#0f1626]' : 'bg-white';
 
   return (
-    <div className={bgClass}>
-
-
-      {/* Features Grid */}
-      <section className={`py-20 ${isDark ? 'bg-[#0f1626]/50' : 'bg-white/50'} backdrop-blur-sm`}>
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-16">
-            <div className={`inline-flex items-center gap-2 ${isDark ? 'bg-orange-900/50 text-orange-300' : 'bg-orange-100 text-orange-700'} px-4 py-2 rounded-full text-sm font-medium mb-6`}>
-              <Sparkles className="w-4 h-4" />
-              Key Features
-            </div>
-            <h2 className={`text-4xl font-bold ${textPrimary} mb-4`}>
-              Why You'll Love Our Features
-            </h2>
-            <p className={`text-lg ${textSecondary}`}>
-              Everything you need to supercharge your coding workflow with enthusiasm
-            </p>
-          </div>
-          
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {features.map((feature, index) => (
-              <div
-                key={index}
-                className={`group ${cardBg} rounded-3xl p-8 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 border ${cardBorder} hover:border-orange-300`}
-              >
-                <div className={`inline-flex items-center justify-center w-16 h-16 ${isDark ? 'bg-gradient-to-r from-orange-900/50 to-amber-900/50' : 'bg-gradient-to-r from-orange-100 to-amber-100'} rounded-2xl mb-6 group-hover:scale-110 transition-transform`}>
-                  <div className={isDark ? 'text-orange-400' : 'text-orange-600'}>
-                    {feature.icon}
-                  </div>
-                </div>
-                
-                <h3 className={`text-xl font-bold ${textPrimary} mb-3`}>
-                  {feature.title}
-                </h3>
-                
-                <p className={`${textSecondary} leading-relaxed`}>
-                  {feature.description}
-                </p>
-              </div>
-            ))}
-          </div>
+    <div className={`min-h-[calc(100vh-4rem)] transition-colors duration-300 ${pageBg}`}>
+      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+        <div className="mb-12 max-w-2xl">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-orange-500">
+            Capabilities
+          </p>
+          <h1 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">
+            Built for storing and sharing real code.
+          </h1>
+          <p className={`text-base leading-relaxed ${muted}`}>
+            Focused tooling without clutter — create, search, inspect, and export snippets from a
+            fast, keyboard-friendly workspace.
+          </p>
         </div>
-      </section>
 
-      {/* CTA Section */}
-      <section className={`py-20 ${isDark ? 'bg-[#060913]' : 'bg-white'}`}>
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <div className={`${isDark ? 'bg-gradient-to-r from-[#0f1626] to-[#131b2e] border-[#1e2942]/60' : 'bg-gradient-to-r from-orange-50 to-amber-50 border-orange-100'} rounded-3xl p-12 border relative overflow-hidden`}>
-            <div className="absolute top-4 left-4 text-3xl text-orange-300 opacity-30 font-mono animate-pulse">{"=>"}</div>
-            <div className="absolute bottom-4 right-4 text-2xl text-amber-300 opacity-30 font-mono animate-bounce">{"( )"}</div>
-            
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-orange-400 to-amber-500 rounded-full mb-8">
-              <Code className="w-8 h-8 text-white" />
-            </div>
-            
-            <h2 className={`text-4xl font-bold ${textPrimary} mb-6`}>
-              Ready to Transform Your Coding?
-            </h2>
-            
-            <p className={`text-lg ${textSecondary} mb-8 max-w-2xl mx-auto`}>
-              Dive into Code Snippet Manager and experience the thrill of organized, secure, and shareable coding!
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((feature) => {
+            const Icon = feature.icon;
+            return (
+              <div
+                key={feature.title}
+                className={`rounded-xl border p-6 transition-colors ${border} ${cardBg} ${
+                  isDark ? 'hover:border-[#2d3c5e]' : 'hover:border-orange-300'
+                }`}
+              >
+                <div
+                  className={`mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg border ${
+                    isDark
+                      ? 'border-[#1e2942] bg-[#131b2e] text-orange-400'
+                      : 'border-orange-200 bg-orange-50 text-orange-600'
+                  }`}
+                >
+                  <Icon size={18} />
+                </div>
+                <h2 className="mb-2 text-base font-semibold">{feature.title}</h2>
+                <p className={`text-sm leading-relaxed ${muted}`}>{feature.description}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div
+          className={`mt-14 flex flex-col items-start justify-between gap-6 rounded-xl border p-8 sm:flex-row sm:items-center ${border} ${cardBg}`}
+        >
+          <div>
+            <h2 className="mb-1 text-xl font-semibold">Start organizing your snippets</h2>
+            <p className={`text-sm ${muted}`}>
+              Create an account or browse public snippets without signing in.
             </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                to="/register"
-                className="group bg-gradient-to-r from-orange-500 to-amber-600 text-white px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 flex items-center justify-center gap-2"
-              >
-                Start Now
-                <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-              </Link>
-              <Link
-                to="/collection"
-                className={`${cardBg} ${textPrimary} ${cardBorder} px-8 py-4 rounded-full font-semibold text-lg transition-colors hover:border-orange-500 hover:shadow-lg`}
-              >
-                View Snippets
-              </Link>
-            </div>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to="/register"
+              className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-700"
+            >
+              Create account
+              <ArrowRight size={16} />
+            </Link>
+            <Link
+              to="/collection"
+              className={`rounded-lg border px-5 py-2.5 text-sm font-semibold transition-colors ${
+                isDark
+                  ? 'border-[#1e2942] bg-[#131b2e] text-slate-200 hover:bg-[#19233b]'
+                  : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
+              }`}
+            >
+              View collection
+            </Link>
           </div>
         </div>
       </section>
