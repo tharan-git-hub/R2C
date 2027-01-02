@@ -13,26 +13,36 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
+const normalizeOrigin = (value) => {
+  if (typeof value !== 'string') return '';
+  return value.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+};
+
 const defaultAllowedOrigins = [
   'https://r2c-th.vercel.app',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ];
 
-const allowedOrigins = process.env.CORS_ORIGINS
-  ? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)
-  : defaultAllowedOrigins;
+const parseAllowedOrigins = (rawOrigins) => {
+  if (!rawOrigins) return defaultAllowedOrigins;
+  const parsed = rawOrigins.split(',').map(normalizeOrigin).filter(Boolean);
+  return parsed.length > 0 ? parsed : defaultAllowedOrigins;
+};
+
+const allowedOrigins = parseAllowedOrigins(process.env.CORS_ORIGINS);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error('Not allowed by CORS'));
-    },
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+        if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
+          return callback(null, true);
+        }
+        console.warn(`[${new Date().toISOString()}] CORS blocked origin: ${origin}`);
+        return callback(new Error('Not allowed by CORS'));
+      },
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 
@@ -124,5 +134,7 @@ if (require.main === module) {
     });
 }
 
-// Export for Vercel
+// Export for Vercel and tests
+app.normalizeOrigin = normalizeOrigin;
+app.parseAllowedOrigins = parseAllowedOrigins;
 module.exports = app;
