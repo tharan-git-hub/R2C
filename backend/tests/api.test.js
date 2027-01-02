@@ -121,7 +121,7 @@ describe('error handling and auth middleware', () => {
 
   it('validate middleware rejects invalid payloads and attaches parsed data', () => {
     const validate = require('../middleware/validate');
-    const { registerSchema, tagsQuerySchema } = require('../validators/schemas');
+    const { registerSchema, listSnippetsQuerySchema } = require('../validators/schemas');
 
     let statusCode = null;
     let body = null;
@@ -146,12 +146,30 @@ describe('error handling and auth middleware', () => {
     assert.ok(Array.isArray(body.errors));
     assert.ok(body.errors.length >= 1);
 
-    const queryReq = { query: { tags: ' js , node ' } };
+    const queryReq = { query: { tags: ' js , node ', sort: 'relevance', page: '3' } };
     let queryNext = false;
-    validate(tagsQuerySchema, 'query')(queryReq, res, () => {
+    validate(listSnippetsQuerySchema, 'query')(queryReq, res, () => {
       queryNext = true;
     });
     assert.equal(queryNext, true);
     assert.deepEqual(queryReq.validatedQuery.tags, ['js', 'node']);
+    assert.equal(queryReq.validatedQuery.sort, 'relevance');
+    assert.equal(queryReq.validatedQuery.page, 3);
+
+    const badQueryReq = { query: { sort: 'bogus' } };
+    let badQueryStatus = null;
+    let badQueryBody = null;
+    validate(listSnippetsQuerySchema, 'query')(badQueryReq, {
+      status(code) {
+        badQueryStatus = code;
+        return this;
+      },
+      json(payload) {
+        badQueryBody = payload;
+        return this;
+      },
+    }, () => {});
+    assert.equal(badQueryStatus, 400);
+    assert.ok(Array.isArray(badQueryBody.errors));
   });
 });

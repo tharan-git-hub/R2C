@@ -6,8 +6,6 @@ const {
   getSnippetById,
   updateSnippet,
   deleteSnippet,
-  searchSnippets,
-  searchPublicSnippets,
   getAllPublicSnippets,
 } = require('../controllers/snippetController');
 const authMiddleware = require('../middleware/authMiddleware');
@@ -16,15 +14,12 @@ const {
   createSnippetSchema,
   updateSnippetSchema,
   objectIdParamSchema,
-  tagsQuerySchema,
+  listSnippetsQuerySchema,
 } = require('../validators/schemas');
 
-router.get('/', getAllPublicSnippets);
+router.get('/', validate(listSnippetsQuerySchema, 'query'), getAllPublicSnippets);
 
-router.get('/my-snippets', authMiddleware, getMySnippets);
-
-router.get('/search2', validate(tagsQuerySchema, 'query'), searchPublicSnippets);
-router.get('/search', authMiddleware, validate(tagsQuerySchema, 'query'), searchSnippets);
+router.get('/my-snippets', authMiddleware, validate(listSnippetsQuerySchema, 'query'), getMySnippets);
 
 router.post('/', authMiddleware, validate(createSnippetSchema), createSnippet);
 router.get('/:id', authMiddleware.optionalAuth, validate(objectIdParamSchema, 'params'), getSnippetById);

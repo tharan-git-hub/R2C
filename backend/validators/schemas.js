@@ -164,16 +164,36 @@ const objectIdParamSchema = z.object({
     .refine((val) => mongoose.Types.ObjectId.isValid(val), 'Invalid snippet ID format'),
 });
 
-const tagsQuerySchema = z.object({
-  tags: z
-    .string({
-      required_error: 'Tags parameter is required',
-      invalid_type_error: 'Tags parameter is required',
-    })
+const optionalPositiveInt = (max) =>
+  z
+    .string()
     .trim()
-    .min(1, 'Tags parameter is required')
-    .transform((raw) => raw.split(',').map((tag) => tag.trim()).filter(Boolean))
-    .refine((arr) => arr.length > 0, 'At least one valid tag is required'),
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined;
+      const parsed = Number.parseInt(val, 10);
+      return Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, max) : undefined;
+    });
+
+const listSnippetsQuerySchema = z.object({
+  q: z.string().trim().max(100, 'Search query must be 100 characters or less').optional(),
+  language: z.string().trim().max(40, 'Language filter is too long').optional(),
+  tags: z
+    .string()
+    .trim()
+    .optional()
+    .transform((raw) => {
+      if (!raw) return undefined;
+      const parsed = raw.split(',').map((tag) => tag.trim()).filter(Boolean);
+      return parsed.length > 0 ? parsed : undefined;
+    }),
+  sort: z
+    .enum(['newest', 'oldest', 'title_asc', 'title_desc', 'relevance'])
+    .optional()
+    .default('newest'),
+  page: optionalPositiveInt(10000),
+  limit: optionalPositiveInt(100),
+  meta: z.enum(['true', 'false']).optional(),
 });
 
 module.exports = {
@@ -186,5 +206,5 @@ module.exports = {
   updateSnippetSchema,
   updateProfileSchema,
   objectIdParamSchema,
-  tagsQuerySchema,
+  listSnippetsQuerySchema,
 };

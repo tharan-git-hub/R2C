@@ -8,9 +8,10 @@ const {
   updateSnippetSchema,
   updateProfileSchema,
   objectIdParamSchema,
-  tagsQuerySchema,
+  listSnippetsQuerySchema,
   isValidWebsiteUrl,
 } = require('../validators/schemas');
+const { buildFilterQuery, getSortSpec } = require('../controllers/snippetController');
 
 describe('registerSchema', () => {
   it('accepts valid input and normalizes email and username', () => {
@@ -138,18 +139,67 @@ describe('updateProfileSchema & isValidWebsiteUrl', () => {
   });
 });
 
-describe('objectIdParamSchema & tagsQuerySchema', () => {
+describe('objectIdParamSchema', () => {
   it('validates ObjectId params', () => {
     const validId = new mongoose.Types.ObjectId().toString();
     assert.equal(objectIdParamSchema.safeParse({ id: validId }).success, true);
     assert.equal(objectIdParamSchema.safeParse({ id: 'invalid-id' }).success, false);
   });
+});
 
-  it('parses comma-separated tags and rejects empty values', () => {
-    const result = tagsQuerySchema.safeParse({ tags: ' js , react , , node ' });
+describe('listSnippetsQuerySchema, buildFilterQuery & getSortSpec', () => {
+  it('parses search, language, tags, sort, pagination, and meta flags', () => {
+    const result = listSnippetsQuerySchema.safeParse({
+      q: '  debounce  ',
+      language: ' JavaScript ',
+      tags: ' js , perf ',
+      sort: 'title_asc',
+      page: '2',
+      limit: '500',
+      meta: 'true',
+    });
     assert.equal(result.success, true);
-    assert.deepEqual(result.data.tags, ['js', 'react', 'node']);
-    assert.equal(tagsQuerySchema.safeParse({ tags: ' , , ' }).success, false);
-    assert.equal(tagsQuerySchema.safeParse({ tags: ['js'] }).success, false);
+    assert.deepEqual(result.data, {
+      q: 'debounce',
+      language: 'JavaScript',
+      tags: ['js', 'perf'],
+      sort: 'title_asc',
+      page: 2,
+      limit: 100,
+      meta: 'true',
+    });
+  });
+
+  it('defaults sort to newest and builds safe MongoDB filters', () => {
+    const parsed = listSnippetsQuerySchema.safeParse({});
+    assert.equal(parsed.success, true);
+    assert.equal(parsed.data.sort, 'newest');
+
+    const filter = buildFilterQuery(
+      { isPublic: true },
+      { q: 'c++.[test]', language: 'C++', tags: ['algo'] }
+    );
+    assert.equal(filter.isPublic, true);
+    assert.equal(filter.language.test('c++'), true);
+    assert.equal(filter.tags.$in[0].test('ALGO'), true);
+    assert.deepEqual(filter.$text, { $search: 'c++.[test]' });
+
+    assert.deepEqual(getSortSpec('oldest'), { createdAt: 1 });
+    assert.deepEqual(getSortSpec('title_desc'), { title: -1, createdAt: -1 });
+    assert.deepEqual(getSortSpec('unknown'), { createdAt: -1 });
+  });
+
+  it('builds escaped substring-regex fallback filters', () => {
+    const filter = buildFilterQuery({ isPublic: true }, { q: 'c++.[test]' }, 'regex');
+    assert.equal(filter.$text, undefined);
+    assert.equal(Array.isArray(filter.$or), true);
+    assert.equal(filter.$or[0].title.test('C++.[test]'), true);
+    assert.equal(filter.$or[0].title.test('cxxxtest'), false);
+  });
+
+  it('accepts the relevance sort option', () => {
+    const result = listSnippetsQuerySchema.safeParse({ sort: 'relevance' });
+    assert.equal(result.success, true);
+    assert.equal(result.data.sort, 'relevance');
   });
 });
