@@ -480,12 +480,12 @@ select.input option { background-color: var(--color-bg-input); color: var(--colo
 .pagination-btn--active {
   background: linear-gradient(135deg, var(--color-accent-primary) 0%, var(--color-accent-secondary) 100%);
   border-color: transparent;
-  color: var(--color-text-inverse);
+  color: var(--accent-on-primary);
   box-shadow: var(--shadow-glow);
 }
 .dark .pagination-btn { border-color: var(--color-border-input); background-color: var(--color-bg-input); color: var(--color-text-primary); }
 .dark .pagination-btn:hover:not(:disabled) { background-color: var(--color-bg-tertiary); border-color: var(--color-border-secondary); }
-.dark .pagination-btn--active { background: linear-gradient(135deg, var(--color-accent-primary) 0%, var(--color-accent-secondary) 100%); border-color: transparent; color: var(--color-text-inverse); box-shadow: var(--shadow-glow-strong); }
+.dark .pagination-btn--active { background: linear-gradient(135deg, var(--color-accent-primary) 0%, var(--color-accent-secondary) 100%); border-color: transparent; color: var(--accent-on-primary); box-shadow: var(--shadow-glow-strong); }
 .pagination-info { font-size: 0.75rem; color: var(--color-text-muted-light); font-family: var(--font-mono); }
 .dark .pagination-info { color: var(--color-text-muted); }
 
@@ -835,6 +835,8 @@ pre[class*="language-"], code[class*="language-"] {
 :root[data-accent] .hover\:text-\[\#FF5F1F\]:hover,
 :root[data-accent] .hover\:text-\[\#E64D10\]:hover,
 :root[data-accent] .hover\:text-orange-500:hover,
+:root[data-accent] .dark\:hover\:text-\[\#FF5F1F\]:where(.dark, .dark *):hover,
+:root[data-accent] .dark\:hover\:text-\[\#FF854D\]:where(.dark, .dark *):hover,
 :root[data-accent] .group:hover .group-hover\:text-\[\#FF5F1F\],
 :root[data-accent] .group:hover .group-hover\:text-\[\#FF854D\] {
   color: var(--color-accent-primary) !important;
@@ -850,15 +852,27 @@ pre[class*="language-"], code[class*="language-"] {
 }
 :root[data-accent] .bg-\[\#FF5F1F\]\/10,
 :root[data-accent] .bg-\[\#FF5F1F\]\/12,
-:root[data-accent] .bg-\[\#FF5F1F\]\/8 {
+:root[data-accent] .bg-\[\#FF5F1F\]\/8,
+:root[data-accent] .dark\:bg-\[\#FF5F1F\]\/10:where(.dark, .dark *) {
   background-color: rgba(var(--accent-rgb), 0.13) !important;
 }
 :root[data-accent] .from-\[\#FF5F1F\] {
-  --tw-gradient-from: var(--color-accent-primary) var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(var(--accent-rgb) / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-from: var(--color-accent-primary) !important;
 }
 :root[data-accent] .to-\[\#FF854D\] {
-  --tw-gradient-to: var(--color-accent-secondary) var(--tw-gradient-to-position) !important;
+  --tw-gradient-to: var(--color-accent-secondary) !important;
+}
+:root[data-accent] .hover\:from-\[\#E64D10\]:hover {
+  --tw-gradient-from: var(--color-accent-hover) !important;
+}
+:root[data-accent] .hover\:to-\[\#FF5F1F\]:hover {
+  --tw-gradient-to: var(--color-accent-primary) !important;
+}
+:root[data-accent] .shadow-\[0_0_16px_rgba\(255\,95\,31\,0\.3\)\] {
+  box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.3) !important;
+}
+:root[data-accent] .shadow-\[0_0_24px_rgba\(255\,95\,31\,0\.3\)\] {
+  box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.3) !important;
 }
 :root[data-accent] .border-orange-500 {
   border-color: var(--color-accent-primary) !important;
