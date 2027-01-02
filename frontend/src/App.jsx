@@ -61,6 +61,7 @@ function AppInner() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/snippets/:id" element={<SnippetView />} />
+          <Route path="/shared/:token" element={<SnippetView />} />
 
           {/* Protected Routes */}
           <Route
