@@ -2,8 +2,22 @@
 ## Live Link
 https://r2c-th.vercel.app/
 
-A full-stack web application for storing, searching, and sharing code snippets.
-Built with **React + Vite** on the frontend and **Node.js / Express + MongoDB** on the backend.
+![CI](https://github.com/tharan-git-hub/R2C/actions/workflows/ci.yml/badge.svg)
+
+A full-stack developer tool for storing, searching, versioning, starring, forking, and sharing code snippets.
+Built with **React + Vite + CodeMirror 6** on the frontend and **Node.js / Express 5 + MongoDB** on the backend.
+
+## Architecture
+```mermaid
+flowchart LR
+  User["Browser (React 19 + CodeMirror 6)"] -->|"HTTPS / REST + JWT"| API["Express 5 API (Zod + Rate Limit)"]
+  API --> Auth["JWT Auth Middleware"]
+  API --> DB[("MongoDB Atlas")]
+  DB --- Users["Users"]
+  DB --- Snippets["Snippets (Text Index, Stars, Forks)"]
+  DB --- Revisions["SnippetRevisions"]
+  DB --- ShareLinks["ShareLinks (TTL Auto-Expiry)"]
+```
 
 ---
 
@@ -149,9 +163,18 @@ npm run dev        # Vite dev server on http://localhost:5173
 | GET | `/api/snippets` | none | List public snippets with search, filter, sort & pagination: `?q=&language=&tags=&sort=&page=&limit=&meta=true` |
 | GET | `/api/snippets/my-snippets` | required | Current user's snippets (same query params as above) |
 | POST | `/api/snippets` | required | Create snippet |
-| GET | `/api/snippets/:id` | optional | Get public snippet, or own private snippet |
-| PUT | `/api/snippets/:id` | required | Update own snippet |
-| DELETE | `/api/snippets/:id` | required | Delete own snippet |
+| GET | `/api/snippets/:id` | optional | Get public snippet, or own private snippet (includes `starCount`, `isStarred`, `forkCount`) |
+| PUT | `/api/snippets/:id` | required | Update own snippet (automatically saves a revision snapshot) |
+| DELETE | `/api/snippets/:id` | required | Delete own snippet along with revisions and share links |
+| GET | `/api/snippets/:id/revisions` | optional | List revision history snapshots (newest first) |
+| POST | `/api/snippets/:id/star` | required | Toggle star on a public or owned snippet |
+| POST | `/api/snippets/:id/fork` | required | Fork a public or owned snippet into your account |
+| POST | `/api/snippets/:id/share-links` | required | Create an expiring private share link (owner only, 1h–30d) |
+| GET | `/api/snippets/:id/share-links` | required | List active non-expired share links (owner only) |
+| DELETE | `/api/snippets/:id/share-links/:token` | required | Revoke a share link (owner only) |
+| GET | `/api/snippets/shared/:token` | none | Fetch snippet via valid expiring share token (`410` if expired) |
+
+Full OpenAPI 3.0 specification: [backend/openapi.yaml](backend/openapi.yaml).
 
 **Query params for listing endpoints:**
 | Param | Type | Default | Description |
