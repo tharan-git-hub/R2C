@@ -10,7 +10,7 @@ Built with **React + Vite** on the frontend and **Node.js / Express + MongoDB** 
 ## Tech Stack
 | Layer | Technologies |
 |-------|--------------|
-| Frontend | React 19, Vite, TailwindCSS 4, React Router 7, Axios, Lucide-React, react-syntax-highlighter (PrismLight), Lenis |
+| Frontend | React 19, Vite, TailwindCSS 4, React Router 7, Axios, Lucide-React, react-syntax-highlighter (PrismLight) |
 | Backend | Express 5, Mongoose 8, JWT authentication, bcryptjs, express-rate-limit, cors |
 | Database | MongoDB |
 | Dev Tools | Nodemon, ESLint, dotenv |

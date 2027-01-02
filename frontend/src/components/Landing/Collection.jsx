@@ -252,7 +252,6 @@ function Collection() {
             className="fixed inset-0 h-full w-full cursor-default bg-black/50 backdrop-blur-sm"
           />
           <div
-            data-lenis-prevent
             className={`relative z-10 ${cardBg} rounded-3xl p-6 sm:p-8 max-w-5xl w-full mx-4 max-h-[90vh] overflow-y-auto shadow-2xl border ${cardBorder} backdrop-blur-sm`}
           >
             <button
