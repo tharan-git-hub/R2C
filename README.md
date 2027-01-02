@@ -146,14 +146,23 @@ npm run dev        # Vite dev server on http://localhost:5173
 ### Snippets
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/api/snippets` | none | List public snippets (optional `?page=&limit=`) |
-| GET | `/api/snippets/my-snippets` | required | Current user's snippets (optional `?page=&limit=`) |
-| GET | `/api/snippets/search` | required | Search current user's snippets by comma-separated `tags` query param (case-insensitive) |
-| GET | `/api/snippets/search2` | none | Search public snippets by comma-separated `tags` query param (case-insensitive) |
+| GET | `/api/snippets` | none | List public snippets with search, filter, sort & pagination: `?q=&language=&tags=&sort=&page=&limit=&meta=true` |
+| GET | `/api/snippets/my-snippets` | required | Current user's snippets (same query params as above) |
 | POST | `/api/snippets` | required | Create snippet |
 | GET | `/api/snippets/:id` | optional | Get public snippet, or own private snippet |
 | PUT | `/api/snippets/:id` | required | Update own snippet |
 | DELETE | `/api/snippets/:id` | required | Delete own snippet |
+
+**Query params for listing endpoints:**
+| Param | Type | Default | Description |
+|-------|------|---------|-------------|
+| `q` | string | — | Search title, description, code, tags (uses text index with relevance weights; falls back to substring match) |
+| `language` | string | — | Exact language filter (case-insensitive) |
+| `tags` | string | — | Comma-separated tags filter (OR match) |
+| `sort` | enum | `newest` | `newest`, `oldest`, `title_asc`, `title_desc`, `relevance` (requires `q`) |
+| `page` | int | `1` | Page number (≥1) |
+| `limit` | int | `9` (with `meta=true`) | Page size (≤100) |
+| `meta` | enum | `false` | `true` returns `{ snippets, pagination: { page, limit, total, totalPages } }` |
 
 Protected routes expect `Authorization: Bearer <token>`.
 
