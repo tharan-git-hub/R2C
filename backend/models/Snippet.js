@@ -9,6 +9,9 @@ const snippetSchema = new mongoose.Schema(
     description: { type: String },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     isPublic: { type: Boolean, default: false },
+    stars: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    forkedFrom: { type: mongoose.Schema.Types.ObjectId, ref: 'Snippet', default: null },
+    forkCount: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
 );

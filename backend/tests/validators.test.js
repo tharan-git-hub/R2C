@@ -9,9 +9,12 @@ const {
   updateProfileSchema,
   objectIdParamSchema,
   listSnippetsQuerySchema,
+  createShareLinkSchema,
+  shareTokenParamSchema,
+  revokeShareLinkParamSchema,
   isValidWebsiteUrl,
 } = require('../validators/schemas');
-const { buildFilterQuery, getSortSpec } = require('../controllers/snippetController');
+const { buildFilterQuery, getSortSpec, formatSnippetResponse } = require('../controllers/snippetController');
 
 describe('registerSchema', () => {
   it('accepts valid input and normalizes email and username', () => {
@@ -201,5 +204,52 @@ describe('listSnippetsQuerySchema, buildFilterQuery & getSortSpec', () => {
     const result = listSnippetsQuerySchema.safeParse({ sort: 'relevance' });
     assert.equal(result.success, true);
     assert.equal(result.data.sort, 'relevance');
+  });
+});
+
+describe('Phase 4 share-link schemas & formatSnippetResponse', () => {
+  it('validates share-link expiration bounds and defaults to 24h', () => {
+    assert.equal(createShareLinkSchema.safeParse({}).data.expiresInHours, 24);
+    assert.equal(createShareLinkSchema.safeParse({ expiresInHours: 168 }).success, true);
+    assert.equal(createShareLinkSchema.safeParse({ expiresInHours: 0 }).success, false);
+    assert.equal(createShareLinkSchema.safeParse({ expiresInHours: 721 }).success, false);
+    assert.equal(createShareLinkSchema.safeParse({ expiresInHours: 1.5 }).success, false);
+  });
+
+  it('validates 48-char hex share tokens and revoke params', () => {
+    const validToken = 'a'.repeat(48);
+    const validId = new mongoose.Types.ObjectId().toString();
+    assert.equal(shareTokenParamSchema.safeParse({ token: validToken }).success, true);
+    assert.equal(shareTokenParamSchema.safeParse({ token: 'short' }).success, false);
+    assert.equal(shareTokenParamSchema.safeParse({ token: 'Z'.repeat(48) }).success, false);
+    assert.equal(
+      revokeShareLinkParamSchema.safeParse({ id: validId, token: validToken }).success,
+      true
+    );
+    assert.equal(
+      revokeShareLinkParamSchema.safeParse({ id: 'bad-id', token: validToken }).success,
+      false
+    );
+  });
+
+  it('formats starCount/isStarred without leaking raw stars array', () => {
+    const alice = new mongoose.Types.ObjectId();
+    const bob = new mongoose.Types.ObjectId();
+    const formatted = formatSnippetResponse(
+      { _id: '1', title: 'Test', stars: [alice, bob], forkCount: 3 },
+      alice.toString()
+    );
+    assert.equal(formatted.starCount, 2);
+    assert.equal(formatted.isStarred, true);
+    assert.equal(formatted.forkCount, 3);
+    assert.equal(formatted.stars, undefined);
+
+    const anon = formatSnippetResponse(
+      { _id: '1', title: 'Test', stars: [alice] },
+      undefined
+    );
+    assert.equal(anon.starCount, 1);
+    assert.equal(anon.isStarred, false);
+    assert.equal(anon.forkCount, 0);
   });
 });

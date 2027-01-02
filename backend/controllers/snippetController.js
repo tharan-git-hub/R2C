@@ -1,7 +1,27 @@
+const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const Snippet = require('../models/Snippet');
+const SnippetRevision = require('../models/SnippetRevision');
+const ShareLink = require('../models/ShareLink');
 
-const PUBLIC_SNIPPET_FIELDS = '_id title description language tags code isPublic createdAt userId';
+const PUBLIC_SNIPPET_FIELDS =
+  '_id title description language tags code isPublic createdAt updatedAt userId stars forkedFrom forkCount';
+
+const formatSnippetResponse = (snippet, viewerId) => {
+  const obj = typeof snippet.toObject === 'function' ? snippet.toObject() : { ...snippet };
+  const stars = Array.isArray(obj.stars) ? obj.stars : [];
+  const starCount = stars.length;
+  const isStarred = viewerId
+    ? stars.some((starUserId) => starUserId.toString() === viewerId)
+    : false;
+  delete obj.stars;
+  return {
+    ...obj,
+    starCount,
+    isStarred,
+    forkCount: obj.forkCount || 0,
+  };
+};
 
 const toObjectId = (id) => {
   if (typeof id !== 'string' || !mongoose.Types.ObjectId.isValid(id)) {
@@ -180,12 +200,14 @@ const getMySnippets = async (req, res) => {
 
 const getSnippetById = async (req, res) => {
   try {
-    const snippet = await Snippet.findById(req.params.id).populate('userId', 'username profile.name');
+    const snippet = await Snippet.findById(req.params.id)
+      .populate('userId', 'username profile.name')
+      .populate('forkedFrom', '_id title language');
     const ownerId = snippet?.userId?._id?.toString() || snippet?.userId?.toString();
     if (!snippet || (ownerId !== req.user?.id && !snippet.isPublic)) {
       return res.status(404).json({ message: 'Snippet not found or unauthorized' });
     }
-    res.json(snippet);
+    res.json(formatSnippetResponse(snippet, req.user?.id));
   } catch (error) {
     console.error(`[${new Date().toISOString()}] Get snippet by ID error:`, error);
     res.status(500).json({ message: 'Server error' });
@@ -200,6 +222,30 @@ const updateSnippet = async (req, res) => {
       return res.status(404).json({ message: 'Snippet not found or unauthorized' });
     }
 
+    const contentChanged =
+      (title !== undefined && title !== snippet.title) ||
+      (code !== undefined && code !== snippet.code) ||
+      (language !== undefined && language !== snippet.language) ||
+      (description !== undefined && description !== (snippet.description || '')) ||
+      (tags !== undefined && JSON.stringify(tags) !== JSON.stringify(snippet.tags || []));
+
+    if (contentChanged) {
+      const latest = await SnippetRevision.findOne({ snippetId: snippet._id })
+        .sort({ version: -1 })
+        .select('version');
+      const nextVersion = (latest?.version || 0) + 1;
+      await SnippetRevision.create({
+        snippetId: snippet._id,
+        userId: snippet.userId,
+        version: nextVersion,
+        title: snippet.title,
+        code: snippet.code,
+        language: snippet.language,
+        description: snippet.description || '',
+        tags: snippet.tags || [],
+      });
+    }
+
     if (title !== undefined) snippet.title = title;
     if (code !== undefined) snippet.code = code;
     if (language !== undefined) snippet.language = language;
@@ -208,7 +254,7 @@ const updateSnippet = async (req, res) => {
     if (isPublic !== undefined) snippet.isPublic = isPublic;
 
     await snippet.save();
-    res.json(snippet);
+    res.json(formatSnippetResponse(snippet, req.user.id));
   } catch (error) {
     console.error(`[${new Date().toISOString()}] Update snippet error:`, error);
     res.status(500).json({ message: 'Server error' });
@@ -221,7 +267,11 @@ const deleteSnippet = async (req, res) => {
     if (!snippet || snippet.userId.toString() !== req.user.id) {
       return res.status(404).json({ message: 'Snippet not found or unauthorized' });
     }
-    await snippet.deleteOne();
+    await Promise.all([
+      SnippetRevision.deleteMany({ snippetId: snippet._id }),
+      ShareLink.deleteMany({ snippetId: snippet._id }),
+      snippet.deleteOne(),
+    ]);
     res.json({ message: 'Snippet deleted' });
   } catch (error) {
     console.error(`[${new Date().toISOString()}] Delete snippet error:`, error);
@@ -237,9 +287,193 @@ const getAllPublicSnippets = async (req, res) => {
       selectFields: PUBLIC_SNIPPET_FIELDS,
       populateAuthor: true,
     });
-    res.status(200).json(result);
+    if (Array.isArray(result)) {
+      return res.status(200).json(result.map((item) => formatSnippetResponse(item, req.user?.id)));
+    }
+    return res.status(200).json({
+      ...result,
+      snippets: result.snippets.map((item) => formatSnippetResponse(item, req.user?.id)),
+    });
   } catch (error) {
     console.error(`[${new Date().toISOString()}] Get public snippets error:`, error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const getSnippetRevisions = async (req, res) => {
+  try {
+    const snippet = await Snippet.findById(req.params.id).select('userId isPublic');
+    if (!snippet || (snippet.userId.toString() !== req.user?.id && !snippet.isPublic)) {
+      return res.status(404).json({ message: 'Snippet not found or unauthorized' });
+    }
+    const revisions = await SnippetRevision.find({ snippetId: snippet._id })
+      .sort({ version: -1 })
+      .limit(50)
+      .select('_id version title code language description tags createdAt');
+    res.json(revisions);
+  } catch (error) {
+    console.error(`[${new Date().toISOString()}] Get revisions error:`, error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const toggleStarSnippet = async (req, res) => {
+  try {
+    const userId = toObjectId(req.user?.id);
+    if (!userId) {
+      return res.status(401).json({ message: 'Invalid user identifier' });
+    }
+    const snippet = await Snippet.findById(req.params.id).select('userId isPublic stars');
+    if (!snippet || (snippet.userId.toString() !== req.user.id && !snippet.isPublic)) {
+      return res.status(404).json({ message: 'Snippet not found or unauthorized' });
+    }
+
+    const alreadyStarred = (snippet.stars || []).some((id) => id.toString() === req.user.id);
+    const updateOp = alreadyStarred
+      ? { $pull: { stars: userId } }
+      : { $addToSet: { stars: userId } };
+
+    const updated = await Snippet.findByIdAndUpdate(snippet._id, updateOp, { new: true }).select(
+      'stars'
+    );
+    res.json({
+      starred: !alreadyStarred,
+      starCount: updated?.stars?.length || 0,
+    });
+  } catch (error) {
+    console.error(`[${new Date().toISOString()}] Toggle star error:`, error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const forkSnippet = async (req, res) => {
+  try {
+    const userId = toObjectId(req.user?.id);
+    if (!userId) {
+      return res.status(401).json({ message: 'Invalid user identifier' });
+    }
+    const source = await Snippet.findById(req.params.id);
+    if (!source || (source.userId.toString() !== req.user.id && !source.isPublic)) {
+      return res.status(404).json({ message: 'Snippet not found or unauthorized' });
+    }
+
+    const forked = await Snippet.create({
+      title: `${source.title} (fork)`.slice(0, 100),
+      code: source.code,
+      language: source.language,
+      tags: source.tags || [],
+      description: source.description || '',
+      userId,
+      isPublic: false,
+      forkedFrom: source._id,
+    });
+
+    await Snippet.findByIdAndUpdate(source._id, { $inc: { forkCount: 1 } });
+    res.status(201).json(formatSnippetResponse(forked, req.user.id));
+  } catch (error) {
+    console.error(`[${new Date().toISOString()}] Fork snippet error:`, error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const createShareLink = async (req, res) => {
+  try {
+    const userId = toObjectId(req.user?.id);
+    if (!userId) {
+      return res.status(401).json({ message: 'Invalid user identifier' });
+    }
+    const snippet = await Snippet.findById(req.params.id).select('userId');
+    if (!snippet || snippet.userId.toString() !== req.user.id) {
+      return res.status(404).json({ message: 'Snippet not found or unauthorized' });
+    }
+
+    const { expiresInHours } = req.body;
+    const token = crypto.randomBytes(24).toString('hex');
+    const expiresAt = new Date(Date.now() + expiresInHours * 60 * 60 * 1000);
+
+    const shareLink = await ShareLink.create({
+      token,
+      snippetId: snippet._id,
+      createdBy: userId,
+      expiresAt,
+    });
+
+    res.status(201).json({
+      token: shareLink.token,
+      expiresAt: shareLink.expiresAt,
+      createdAt: shareLink.createdAt,
+    });
+  } catch (error) {
+    console.error(`[${new Date().toISOString()}] Create share link error:`, error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const getShareLinks = async (req, res) => {
+  try {
+    const snippet = await Snippet.findById(req.params.id).select('userId');
+    if (!snippet || snippet.userId.toString() !== req.user.id) {
+      return res.status(404).json({ message: 'Snippet not found or unauthorized' });
+    }
+
+    const links = await ShareLink.find({
+      snippetId: snippet._id,
+      expiresAt: { $gt: new Date() },
+    })
+      .sort({ createdAt: -1 })
+      .select('token expiresAt createdAt');
+
+    res.json(links);
+  } catch (error) {
+    console.error(`[${new Date().toISOString()}] Get share links error:`, error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const revokeShareLink = async (req, res) => {
+  try {
+    const snippet = await Snippet.findById(req.params.id).select('userId');
+    if (!snippet || snippet.userId.toString() !== req.user.id) {
+      return res.status(404).json({ message: 'Snippet not found or unauthorized' });
+    }
+
+    const deleted = await ShareLink.findOneAndDelete({
+      snippetId: snippet._id,
+      token: { $eq: req.params.token },
+    });
+    if (!deleted) {
+      return res.status(404).json({ message: 'Share link not found' });
+    }
+    res.json({ message: 'Share link revoked' });
+  } catch (error) {
+    console.error(`[${new Date().toISOString()}] Revoke share link error:`, error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const getSharedSnippet = async (req, res) => {
+  try {
+    const link = await ShareLink.findOne({ token: { $eq: req.params.token } });
+    if (!link) {
+      return res.status(404).json({ message: 'Share link not found or revoked' });
+    }
+    if (link.expiresAt.getTime() <= Date.now()) {
+      return res.status(410).json({ message: 'Share link has expired' });
+    }
+
+    const snippet = await Snippet.findById(link.snippetId)
+      .select(PUBLIC_SNIPPET_FIELDS)
+      .populate('userId', 'username profile.name');
+    if (!snippet) {
+      return res.status(404).json({ message: 'Snippet no longer exists' });
+    }
+
+    res.json({
+      ...formatSnippetResponse(snippet, null),
+      sharedExpiresAt: link.expiresAt,
+    });
+  } catch (error) {
+    console.error(`[${new Date().toISOString()}] Get shared snippet error:`, error);
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -251,6 +485,14 @@ module.exports = {
   updateSnippet,
   deleteSnippet,
   getAllPublicSnippets,
+  getSnippetRevisions,
+  toggleStarSnippet,
+  forkSnippet,
+  createShareLink,
+  getShareLinks,
+  revokeShareLink,
+  getSharedSnippet,
   buildFilterQuery,
   getSortSpec,
+  formatSnippetResponse,
 };

@@ -1,0 +1,159 @@
+openapi: 3.0.3
+info:
+  title: R2C Code Snippet Manager API
+  version: 1.0.0
+  description: REST API for storing, searching, versioning, starring, forking, and sharing code snippets.
+servers:
+  - url: https://r2c-backend.vercel.app
+    description: Production (Vercel)
+  - url: http://localhost:5000
+    description: Local development
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SnippetInput:
+      type: object
+      required: [title, code, language]
+      properties:
+        title: { type: string, maxLength: 100 }
+        code: { type: string }
+        language: { type: string }
+        description: { type: string, maxLength: 500 }
+        tags: { type: array, items: { type: string } }
+        isPublic: { type: boolean, default: false }
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200': { description: Service is healthy }
+  /api/health:
+    get:
+      summary: API health check
+      responses:
+        '200': { description: API is healthy }
+  /api/auth/register:
+    post:
+      summary: Register a new user
+      responses:
+        '201': { description: JWT token issued }
+        '400': { description: Validation error or user exists }
+  /api/auth/login:
+    post:
+      summary: Log in with email and password
+      responses:
+        '200': { description: JWT token issued }
+        '401': { description: Invalid credentials }
+  /api/user/dashboard:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Get authenticated user profile and snippets
+      responses:
+        '200': { description: User profile and snippets }
+  /api/user/profile:
+    put:
+      security: [{ bearerAuth: [] }]
+      summary: Update whitelisted profile fields
+      responses:
+        '200': { description: Updated user profile (without password) }
+  /api/snippets:
+    get:
+      summary: List public snippets with full-text search, filter, sort, and pagination
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: language, schema: { type: string } }
+        - { in: query, name: tags, schema: { type: string }, description: Comma-separated tags }
+        - { in: query, name: sort, schema: { type: string, enum: [newest, oldest, title_asc, title_desc, relevance] } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { in: query, name: meta, schema: { type: string, enum: ['true', 'false'] } }
+      responses:
+        '200': { description: List of public snippets or paginated response }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create a new snippet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SnippetInput' }
+      responses:
+        '201': { description: Snippet created }
+  /api/snippets/my-snippets:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List authenticated user's snippets with filtering and pagination
+      responses:
+        '200': { description: User snippets }
+  /api/snippets/shared/{token}:
+    get:
+      summary: Fetch a snippet via an expiring share token
+      parameters:
+        - { in: path, name: token, required: true, schema: { type: string, pattern: '^[a-f0-9]{48}$' } }
+      responses:
+        '200': { description: Shared snippet payload }
+        '404': { description: Share link not found or revoked }
+        '410': { description: Share link expired }
+  /api/snippets/{id}:
+    get:
+      summary: Get a public snippet or the owner's private snippet
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Snippet details with starCount, isStarred, and forkCount }
+        '404': { description: Not found or unauthorized }
+    put:
+      security: [{ bearerAuth: [] }]
+      summary: Update own snippet (automatically saves a revision snapshot)
+      responses:
+        '200': { description: Updated snippet }
+    delete:
+      security: [{ bearerAuth: [] }]
+      summary: Delete own snippet along with its revisions and share links
+      responses:
+        '200': { description: Snippet deleted }
+  /api/snippets/{id}/revisions:
+    get:
+      summary: List revision history snapshots (newest first)
+      responses:
+        '200': { description: Array of SnippetRevision documents }
+  /api/snippets/{id}/star:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Toggle star on a public or owned snippet
+      responses:
+        '200': { description: '{ starred, starCount }' }
+  /api/snippets/{id}/fork:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Fork a public or owned snippet into the current user's account
+      responses:
+        '201': { description: Newly created forked snippet }
+  /api/snippets/{id}/share-links:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List active non-expired share links (owner only)
+      responses:
+        '200': { description: Array of active share links }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create an expiring share link (owner only)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expiresInHours: { type: integer, minimum: 1, maximum: 720, default: 24 }
+      responses:
+        '201': { description: Created share link token and expiration }
+  /api/snippets/{id}/share-links/{token}:
+    delete:
+      security: [{ bearerAuth: [] }]
+      summary: Revoke an existing share link (owner only)
+      responses:
+        '200': { description: Share link revoked }

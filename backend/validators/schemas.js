@@ -196,9 +196,46 @@ const listSnippetsQuerySchema = z.object({
   meta: z.enum(['true', 'false']).optional(),
 });
 
+const SHARE_TOKEN_REGEX = /^[a-f0-9]{48}$/;
+
+const createShareLinkSchema = z.object({
+  expiresInHours: z
+    .number({ invalid_type_error: 'expiresInHours must be a number' })
+    .int('expiresInHours must be a whole number')
+    .min(1, 'Expiration must be at least 1 hour')
+    .max(720, 'Expiration cannot exceed 720 hours (30 days)')
+    .optional()
+    .default(24),
+});
+
+const shareTokenParamSchema = z.object({
+  token: z
+    .string({
+      required_error: 'Invalid share token',
+      invalid_type_error: 'Invalid share token',
+    })
+    .regex(SHARE_TOKEN_REGEX, 'Invalid share token'),
+});
+
+const revokeShareLinkParamSchema = z.object({
+  id: z
+    .string({
+      required_error: 'Invalid snippet ID format',
+      invalid_type_error: 'Invalid snippet ID format',
+    })
+    .refine((val) => mongoose.Types.ObjectId.isValid(val), 'Invalid snippet ID format'),
+  token: z
+    .string({
+      required_error: 'Invalid share token',
+      invalid_type_error: 'Invalid share token',
+    })
+    .regex(SHARE_TOKEN_REGEX, 'Invalid share token'),
+});
+
 module.exports = {
   EMAIL_REGEX,
   PASSWORD_REGEX,
+  SHARE_TOKEN_REGEX,
   isValidWebsiteUrl,
   registerSchema,
   loginSchema,
@@ -207,4 +244,7 @@ module.exports = {
   updateProfileSchema,
   objectIdParamSchema,
   listSnippetsQuerySchema,
+  createShareLinkSchema,
+  shareTokenParamSchema,
+  revokeShareLinkParamSchema,
 };
