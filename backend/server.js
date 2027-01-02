@@ -15,7 +15,17 @@ app.set('trust proxy', 1);
 
 const normalizeOrigin = (value) => {
   if (typeof value !== 'string') return '';
-  return value.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+  let result = value.trim();
+  while (result.startsWith('"') || result.startsWith("'")) {
+    result = result.slice(1);
+  }
+  while (result.endsWith('"') || result.endsWith("'")) {
+    result = result.slice(0, -1);
+  }
+  while (result.endsWith('/')) {
+    result = result.slice(0, -1);
+  }
+  return result.trim();
 };
 
 const defaultAllowedOrigins = [

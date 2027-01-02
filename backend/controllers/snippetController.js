@@ -83,12 +83,12 @@ const isTextIndexError = (error) =>
   error?.code === 27 || /text index required/i.test(error?.message || '');
 
 const runSnippetQuery = ({ filter, queryParams, selectFields, populateAuthor }) => {
-  const sortSpec =
-    queryParams.sort === 'relevance'
-      ? filter.$text
-        ? { score: { $meta: 'textScore' } }
-        : { createdAt: -1 }
-      : getSortSpec(queryParams.sort);
+  let sortSpec;
+  if (queryParams.sort === 'relevance') {
+    sortSpec = filter.$text ? { score: { $meta: 'textScore' } } : { createdAt: -1 };
+  } else {
+    sortSpec = getSortSpec(queryParams.sort);
+  }
 
   const query = Snippet.find(filter).sort(sortSpec);
   if (selectFields) {
