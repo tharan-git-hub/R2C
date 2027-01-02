@@ -1,345 +1,118 @@
 import { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import {
-  User2, Code2, Save, AlertCircle, CheckCircle, Loader2, Globe, Star, Github, Twitter, Linkedin
-} from 'lucide-react';
+import { User, Code2, Save, AlertCircle, CheckCircle, Loader2, Globe, Star, Github, Twitter, Linkedin } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext.jsx';
-import { useTheme } from '../../Theme/ThemeContext.jsx';
 
-const PROFILE_FIELD_LIMITS = [
-  { field: 'name', max: 50, message: 'Name must be 50 characters or less' },
-  { field: 'bio', max: 500, message: 'Bio must be 500 characters or less' },
-  { field: 'location', max: 100, message: 'Location must be 100 characters or less' },
-  { field: 'github', max: 100, message: 'GitHub handle too long' },
-  { field: 'twitter', max: 100, message: 'Twitter handle too long' },
-  { field: 'linkedin', max: 100, message: 'LinkedIn handle too long' },
+const LIMITS = [
+  { field: 'name', max: 50, msg: 'Name must be 50 characters or less' },
+  { field: 'bio', max: 500, msg: 'Bio must be 500 characters or less' },
+  { field: 'location', max: 100, msg: 'Location must be 100 characters or less' },
+  { field: 'github', max: 100, msg: 'GitHub handle too long' },
+  { field: 'twitter', max: 100, msg: 'Twitter handle too long' },
+  { field: 'linkedin', max: 100, msg: 'LinkedIn handle too long' },
 ];
 
-const isValidWebsiteUrl = (value) => {
-  const trimmedWebsite = value.trim();
-  if (!trimmedWebsite) return true;
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmedWebsite) && !/^https?:\/\//i.test(trimmedWebsite)) {
-    return false;
-  }
-  const candidate = /^https?:\/\//i.test(trimmedWebsite)
-    ? trimmedWebsite
-    : `https://${trimmedWebsite}`;
-  try {
-    const parsed = new URL(candidate);
-    return (
-      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-      parsed.hostname.includes('.')
-    );
-  } catch {
-    return false;
-  }
-};
+const isValidUrl = (v) => { const t = v.trim(); if (!t) return true; if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(t) && !/^https?:\/\//i.test(t)) return false; const c = /^https?:\/\//i.test(t) ? t : `https://${t}`; try { const p = new URL(c); return (p.protocol === 'http:' || p.protocol === 'https:') && p.hostname.includes('.'); } catch { return false; } };
 
 function Profile() {
-  const { isDark } = useTheme();
-  const { isAuthenticated,} = useContext(AuthContext);
+  const { isAuthenticated } = useContext(AuthContext);
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    favoriteLanguage: '',
-    bio: '',
-    email: '',
-    location: '',
-    website: '',
-    github: '',
-    twitter: '',
-    linkedin: '',
-  });
+  const [form, setForm] = useState({ name: '', favoriteLanguage: '', bio: '', email: '', location: '', website: '', github: '', twitter: '', linkedin: '' });
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState('');
-  const [activeTab, setActiveTab] = useState('profile');
-
-  const backgroundClasses = `min-h-screen transition-all duration-500 ${
-    isDark ? 'bg-gradient-to-br from-[#060913] via-[#0b101f] to-[#121a2e]' : 'bg-gradient-to-br from-gray-50 via-orange-50 to-amber-100'
-  }`;
-  const cardClasses = `p-6 rounded-2xl border ${
-    isDark ? 'bg-[#0f1626]/80 border-[#1e2942]/60' : 'bg-white/70 border-gray-200'
-  } backdrop-blur-sm`;
+  const [tab, setTab] = useState('profile');
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    const fetchUser = async () => {
+    if (!isAuthenticated) { navigate('/login'); return; }
+    const fetch = async () => {
       setIsLoading(true);
       try {
-        const response = await axios.get('/api/user/dashboard');
-        const { name, favoriteLanguage, bio, location, website, github, twitter, linkedin } = response.data.user.profile || {};
-        setFormData({
-          name: name || '',
-          favoriteLanguage: favoriteLanguage || '',
-          bio: bio || '',
-          email: response.data.user.email || '',
-          location: location || '',
-          website: website || '',
-          github: github || '',
-          twitter: twitter || '',
-          linkedin: linkedin || '',
-        });
-      } catch (err) {
-        setErrors({ general: err.response?.data?.message || 'Failed to load profile data' });
-      } finally {
-        setIsLoading(false);
-      }
+        const res = await axios.get('/api/user/dashboard');
+        const { name, favoriteLanguage, bio, location, website, github, twitter, linkedin } = res.data.user.profile || {};
+        setForm({ name: name || '', favoriteLanguage: favoriteLanguage || '', bio: bio || '', email: res.data.user.email || '', location: location || '', website: website || '', github: github || '', twitter: twitter || '', linkedin: linkedin || '' });
+      } catch (e) { setErrors({ general: e.response?.data?.message || 'Failed to load' }); }
+      finally { setIsLoading(false); }
     };
-    fetchUser();
+    fetch();
   }, [isAuthenticated, navigate]);
 
-  const validateForm = () => {
-    const newErrors = {};
-    for (const { field, max, message } of PROFILE_FIELD_LIMITS) {
-      if (formData[field].length > max) {
-        newErrors[field] = message;
-      }
-    }
-    if (!isValidWebsiteUrl(formData.website)) {
-      newErrors.website = 'Invalid website URL (only http/https URLs are allowed)';
-    }
-    return newErrors;
-  };
+  const validate = () => { const e = {}; for (const { field, max, msg } of LIMITS) if (form[field].length > max) e[field] = msg; if (!isValidUrl(form.website)) e.website = 'Invalid URL (http/https only)'; return e; };
+  const save = async () => { const ve = validate(); if (Object.keys(ve).length) { setErrors(ve); return; } setIsSaving(true); setErrors({}); setSuccess(''); try { await axios.put('/api/user/profile', { profile: form }); setSuccess('Profile saved!'); setTimeout(() => setSuccess(''), 3000); } catch (e) { setErrors({ general: e.response?.data?.message || 'Save failed' }); } finally { setIsSaving(false); } };
+  const change = (f, v) => { setForm({ ...form, [f]: v }); setErrors({ ...errors, [f]: '' }); };
 
-  const handleSubmit = async () => {
-    const validationErrors = validateForm();
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
-      return;
-    }
+  const langs = ['JavaScript', 'Python', 'Java', 'TypeScript', 'Go', 'Rust', 'C++', 'C#', 'PHP', 'Ruby', 'Swift', 'Kotlin', 'Dart', 'Scala'];
 
-    setIsSaving(true);
-    setErrors({});
-    setSuccess('');
-
-    try {
-      const profilePayload = {
-        name: formData.name,
-        favoriteLanguage: formData.favoriteLanguage,
-        bio: formData.bio,
-        location: formData.location,
-        website: formData.website,
-        github: formData.github,
-        twitter: formData.twitter,
-        linkedin: formData.linkedin,
-      };
-      await axios.put('/api/user/profile', { profile: profilePayload });
-      setSuccess('Profile updated successfully!');
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
-      setErrors({ general: err.response?.data?.message || 'Failed to save profile' });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleInputChange = (field, value) => {
-    setFormData({ ...formData, [field]: value });
-    setErrors({ ...errors, [field]: '' });
-  };
-
-  const languageOptions = [
-    'JavaScript', 'Python', 'Java', 'TypeScript', 'Go', 'Rust',
-    'C++', 'C#', 'PHP', 'Ruby', 'Swift', 'Kotlin', 'Dart', 'Scala'
-  ];
-
-  if (isLoading) {
-    return (
-      <div className={`${backgroundClasses} flex items-center justify-center px-4 py-8 animate-fade-in-up`}>
-        <div className="text-center">
-          <Loader2 size={48} className={`animate-spin mb-4 ${isDark ? 'text-orange-400' : 'text-orange-500'}`} />
-          <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Loading your profile...</p>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-bg-primary"><div className="text-center"><Loader2 size={40} className="animate-spin mb-3 text-[#FF5F1F]" /><p className="text-body-sm text-neutral-500 dark:text-neutral-400">Loading profile...</p></div></div>;
 
   return (
-    <div className={backgroundClasses}>
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className={`mb-8 p-1 rounded-2xl ${isDark ? 'bg-[#0f1626]/50' : 'bg-white/50'} backdrop-blur-sm border ${isDark ? 'border-[#1e2942]/60' : 'border-gray-200'}`}>
-          <div className="flex space-x-1">
-            {[
-              { id: 'profile', label: 'Profile', icon: User2 },
-              { id: 'social', label: 'Social Links', icon: Globe },
-              { id: 'preferences', label: 'Preferences', icon: Star }
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 flex items-center justify-center space-x-2 py-3 px-4 rounded-xl font-medium transition-all duration-200 ${activeTab === tab.id ? isDark ? 'bg-orange-500 text-white shadow-lg' : 'bg-orange-600 text-white shadow-lg' : isDark ? 'text-gray-400 hover:text-white hover:bg-gray-700/50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/50'}`}
-                aria-label={`Switch to ${tab.label} tab`}
-              >
-                <tab.icon size={18} />
-                <span>{tab.label}</span>
-              </button>
-            ))}
+    <div className="min-h-screen py-8 bg-neutral-50 dark:bg-bg-primary">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-6">
+          <div className="p-1 rounded-xl border border-neutral-200 dark:border-border-primary bg-white/50 dark:bg-neutral-900/50 backdrop-blur">
+            <div className="flex space-x-1">
+              {[{ id: 'profile', label: 'Profile', icon: User }, { id: 'social', label: 'Social', icon: Globe }, { id: 'prefs', label: 'Preferences', icon: Star }].map(t => (
+                <button key={t.id} onClick={() => setTab(t.id)} className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg font-medium text-sm transition-colors ${tab === t.id ? 'bg-[#FF5F1F] text-white shadow-[0_0_16px_rgba(255,95,31,0.3)]' : 'text-neutral-600 hover:text-[#FF5F1F] dark:text-neutral-400 dark:hover:text-[#FF854D]'}`}><t.icon size={16} /><span>{t.label}</span></button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {errors.general && (
-          <div className={`mb-6 p-4 rounded-xl border flex items-center space-x-3 animate-pulse ${isDark ? 'bg-red-900/20 border-red-700 text-red-400' : 'bg-red-50 border-red-200 text-red-700'}`}>
-            <AlertCircle size={20} />
-            <span className="font-medium">{errors.general}</span>
-          </div>
-        )}
+        {errors.general && <div className="mb-5 p-3 rounded-lg flex items-center gap-2 animate-fade-in bg-red-50 border border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-400"><AlertCircle size={16} /><span className="font-medium text-sm">{errors.general}</span></div>}
+        {success && <div className="mb-5 p-3 rounded-lg flex items-center gap-2 animate-fade-in bg-green-50 border border-green-200 text-green-700 dark:bg-green-900/20 dark:border-green-700 dark:text-green-400"><CheckCircle size={16} /><span className="font-medium text-sm">{success}</span></div>}
 
-        {success && (
-          <div className={`mb-6 p-4 rounded-xl border flex items-center space-x-3 animate-pulse ${isDark ? 'bg-green-900/20 border-green-700 text-green-400' : 'bg-green-50 border-green-200 text-green-700'}`}>
-            <CheckCircle size={20} />
-            <span className="font-medium">{success}</span>
-          </div>
-        )}
-
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className={`${cardClasses} h-fit`}>
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="card">
               <div className="text-center">
-                <div className="relative inline-block mb-6">
-                  <div className={`w-32 h-32 rounded-full flex items-center justify-center ${isDark ? 'bg-gradient-to-r from-orange-500 to-amber-500' : 'bg-gradient-to-r from-orange-600 to-amber-600'}`}>
-                    <User2 size={48} className="text-white" />
-                  </div>
-                </div>
-                <h3 className={`text-xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>{formData.name || 'Your Name'}</h3>
-                <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{formData.email}</p>
-                <div className="mt-4 flex items-center justify-center space-x-2">
-                  <Code2 size={16} className={isDark ? 'text-orange-400' : 'text-orange-600'} />
-                  <span className={`text-sm font-medium ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>{formData.favoriteLanguage || 'Select Language'}</span>
-                </div>
+                <div className="w-24 h-24 mx-auto mb-4 rounded-full bg-gradient-to-r from-[#FF5F1F] to-[#FF854D] flex items-center justify-center"><User size={44} className="text-white" /></div>
+                <h3 className="text-h3 mb-1">{form.name || 'Your Name'}</h3>
+                <p className="text-body text-neutral-600 dark:text-neutral-400">{form.email}</p>
+                <div className="mt-3 flex items-center justify-center gap-2"><Code2 size={14} className="text-[#FF5F1F]" /><span className="text-body-sm font-medium text-[#FF5F1F] dark:text-[#FF854D]">{form.favoriteLanguage || 'Select language'}</span></div>
               </div>
             </div>
 
             <div className="lg:col-span-2 space-y-6">
-              {activeTab === 'profile' && (
-                <div className={`${cardClasses} space-y-6`}>
-                  <h3 className={`text-lg font-semibold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>Basic Information</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Full Name</label>
-                      <input
-                        type="text"
-                        value={formData.name}
-                        onChange={(e) => handleInputChange('name', e.target.value)}
-                        placeholder="Enter your full name"
-                        className={`w-full px-4 py-3 rounded-xl border transition-all duration-200 focus:ring-2 focus:ring-offset-2 ${isDark ? 'bg-[#131b2e] border-[#1e2942]/60 text-white placeholder-slate-500 focus:ring-orange-500 focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:ring-orange-600 focus:border-orange-600'} ${errors.name ? 'border-red-500' : ''}`}
-                      />
-                      {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
-                    </div>
-                    <div>
-                      <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Email Address</label>
-                      <input
-                        type="email"
-                        value={formData.email}
-                        disabled
-                        className={`w-full px-4 py-3 rounded-xl border transition-all duration-200 bg-gray-200 cursor-not-allowed ${isDark ? 'bg-[#131b2e] border-[#1e2942]/60 text-slate-400' : 'bg-gray-100 border-gray-300 text-gray-600'}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Favorite Language</label>
-                      <select
-                        value={formData.favoriteLanguage}
-                        onChange={(e) => handleInputChange('favoriteLanguage', e.target.value)}
-                        className={`w-full px-4 py-3 rounded-xl border transition-all duration-200 focus:ring-2 focus:ring-offset-2 ${isDark ? 'bg-gray-800 border-gray-600 text-white focus:ring-orange-500 focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 focus:ring-orange-600 focus:border-orange-600'} ${errors.favoriteLanguage ? 'border-red-500' : ''}`}
-                      >
-                        <option value="">Select a language</option>
-                        {languageOptions.map((lang) => (
-                          <option key={lang} value={lang}>{lang}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Location</label>
-                      <input
-                        type="text"
-                        value={formData.location}
-                        onChange={(e) => handleInputChange('location', e.target.value)}
-                        placeholder="City, Country"
-                        className={`w-full px-4 py-3 rounded-xl border transition-all duration-200 focus:ring-2 focus:ring-offset-2 ${isDark ? 'bg-[#131b2e] border-[#1e2942]/60 text-white placeholder-slate-500 focus:ring-orange-500 focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:ring-orange-600 focus:border-orange-600'} ${errors.location ? 'border-red-500' : ''}`}
-                      />
-                      {errors.location && <p className="text-red-500 text-xs mt-1">{errors.location}</p>}
-                    </div>
+              {tab === 'profile' && (
+                <div className="card space-y-6">
+                  <h2 className="text-h3 mb-4">Basic Information</h2>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div><label className="label">Full Name</label><input value={form.name} onChange={e => change('name', e.target.value)} placeholder="Your name" className="input" />{errors.name && <p className="text-red-500 text-caption mt-1">{errors.name}</p>}</div>
+                    <div><label className="label">Email</label><input value={form.email} disabled className="input bg-neutral-100 dark:bg-neutral-800 cursor-not-allowed" /></div>
+                    <div><label className="label">Favorite Language</label><select value={form.favoriteLanguage} onChange={e => change('favoriteLanguage', e.target.value)} className="input"><option value="">Select</option>{langs.map(l => <option key={l} value={l}>{l}</option>)}</select></div>
+                    <div><label className="label">Location</label><input value={form.location} onChange={e => change('location', e.target.value)} placeholder="City, Country" className="input" />{errors.location && <p className="text-red-500 text-caption mt-1">{errors.location}</p>}</div>
                   </div>
-                  <div>
-                    <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Bio</label>
-                    <textarea
-                      value={formData.bio}
-                      onChange={(e) => handleInputChange('bio', e.target.value)}
-                      placeholder="Tell us about yourself..."
-                      rows={4}
-                      className={`w-full px-4 py-3 rounded-xl border transition-all duration-200 focus:ring-2 focus:ring-offset-2 resize-none ${isDark ? 'bg-[#131b2e] border-[#1e2942]/60 text-white placeholder-slate-500 focus:ring-orange-500 focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:ring-orange-600 focus:border-orange-600'} ${errors.bio ? 'border-red-500' : ''}`}
-                    />
-                    <p className={`text-xs mt-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{formData.bio.length}/500 characters</p>
-                    {errors.bio && <p className="text-red-500 text-xs mt-1">{errors.bio}</p>}
-                  </div>
+                  <div><label className="label">Bio</label><textarea value={form.bio} onChange={e => change('bio', e.target.value)} placeholder="Tell us about yourself..." rows={4} className="input resize-none" /><p className="text-caption text-right text-neutral-500 dark:text-neutral-400 mt-1">{form.bio.length}/500</p>{errors.bio && <p className="text-red-500 text-caption mt-1">{errors.bio}</p>}</div>
                 </div>
               )}
-              {activeTab === 'social' && (
-                <div className={`${cardClasses} space-y-6`}>
-                  <h3 className={`text-lg font-semibold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>Social Links</h3>
+
+              {tab === 'social' && (
+                <div className="card space-y-5">
+                  <h2 className="text-h3 mb-4">Social Links</h2>
                   <div className="space-y-4">
-                    {[
-                      { icon: Globe, label: 'Website', field: 'website', placeholder: 'https://your-website.com' },
-                      { icon: Github, label: 'GitHub', field: 'github', placeholder: 'github-username' },
-                      { icon: Twitter, label: 'Twitter', field: 'twitter', placeholder: 'twitter-handle' },
-                      { icon: Linkedin, label: 'LinkedIn', field: 'linkedin', placeholder: 'linkedin-profile' }
-                    ].map((social) => (
-                      <div key={social.label} className="flex items-center space-x-4">
-                        <div className={`p-3 rounded-xl ${isDark ? 'bg-[#131b2e]' : 'bg-gray-100'}`}>
-                          <social.icon size={20} className={isDark ? 'text-gray-300' : 'text-gray-600'} />
-                        </div>
-                        <div className="flex-1">
-                          <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{social.label}</label>
-                          <input
-                            type="text"
-                            value={formData[social.field]}
-                            onChange={(e) => handleInputChange(social.field, e.target.value)}
-                            placeholder={social.placeholder}
-                            className={`w-full px-4 py-3 rounded-xl border transition-all duration-200 focus:ring-2 focus:ring-offset-2 ${isDark ? 'bg-[#131b2e] border-[#1e2942]/60 text-white placeholder-slate-500 focus:ring-orange-500 focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:ring-orange-600 focus:border-orange-600'} ${errors[social.field] ? 'border-red-500' : ''}`}
-                          />
-                          {errors[social.field] && <p className="text-red-500 text-xs mt-1">{errors[social.field]}</p>}
-                        </div>
+                    {[{ icon: Globe, label: 'Website', field: 'website', ph: 'https://yoursite.com' }, { icon: Github, label: 'GitHub', field: 'github', ph: 'username' }, { icon: Twitter, label: 'Twitter', field: 'twitter', ph: '@handle' }, { icon: Linkedin, label: 'LinkedIn', field: 'linkedin', ph: 'profile' }].map(s => (
+                      <div key={s.label} className="flex items-center gap-4">
+                        <div className="p-3 rounded-lg bg-neutral-100 dark:bg-neutral-800"><s.icon size={18} className="text-neutral-500 dark:text-neutral-400" /></div>
+                        <div className="flex-1"><label className="label">{s.label}</label><input value={form[s.field]} onChange={e => change(s.field, e.target.value)} placeholder={s.ph} className="input" />{errors[s.field] && <p className="text-red-500 text-caption mt-1">{errors[s.field]}</p>}</div>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
-              {activeTab === 'preferences' && (
-                <div className={`${cardClasses} space-y-6`}>
-                  <h3 className={`text-lg font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>Preferences</h3>
-                  <div className={`p-4 rounded-xl border ${isDark ? 'bg-[#131b2e]/60 border-[#1e2942]/60 text-slate-300' : 'bg-orange-50 border-orange-200 text-gray-700'}`}>
-                    <p className="text-sm font-medium mb-1">Account preferences are coming soon</p>
-                    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-gray-600'}`}>
-                      Email notification and profile visibility settings are not yet configurable. Snippet visibility can be toggled per snippet when creating or editing a snippet.
-                    </p>
+
+              {tab === 'prefs' && (
+                <div className="card">
+                  <h2 className="text-h3 mb-4">Preferences</h2>
+                  <div className="p-4 rounded-xl border border-[#FF5F1F]/20 bg-[#FF5F1F]/5 dark:bg-[#FF5F1F]/5">
+                    <p className="text-body-sm font-medium mb-1">Preferences panel coming soon</p>
+                    <p className="text-caption text-neutral-600 dark:text-neutral-400">Notification settings, visibility controls, and theme options will be available here.</p>
                   </div>
                 </div>
               )}
-              <div className="flex justify-end">
-                <button
-                  onClick={handleSubmit}
-                  disabled={isSaving}
-                  className={`flex items-center space-x-2 px-8 py-3 rounded-xl font-semibold text-white transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed ${isDark ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600' : 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700'}`}
-                  aria-label="Save Profile Changes"
-                >
-                  {isSaving ? (
-                    <>
-                      <Loader2 size={18} className="animate-spin" />
-                      <span>Saving...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Save size={18} />
-                      <span>Save Changes</span>
-                    </>
-                  )}
-                </button>
-              </div>
+
+              <div className="flex justify-end"><button onClick={save} disabled={isSaving} className="btn btn-primary" aria-label="Save">{isSaving ? <> <Loader2 size={16} className="animate-spin mr-2" /> Saving... </> : <> <Save size={16} className="mr-2" /> Save Changes </>}</button></div>
             </div>
           </div>
         </div>

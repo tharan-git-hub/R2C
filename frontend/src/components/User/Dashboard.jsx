@@ -1,340 +1,124 @@
 import { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
-import {
-  User2, FileText, Plus, Edit3, AlertCircle, Loader2, Globe, Lock, Code2
-} from 'lucide-react';
+import { User, FileText, Plus, Edit3, AlertCircle, Loader2, Globe, Lock, Code2 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext.jsx';
-import { useTheme } from '../../Theme/ThemeContext.jsx';
-import { getLanguageColor as getSharedLanguageColor } from '../../utils/languages.js';
+
 
 function Dashboard() {
-  const { isDark } = useTheme();
-  const { isAuthenticated, } = useContext(AuthContext);
+  const { isAuthenticated } = useContext(AuthContext);
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState({ user: null, snippets: [] });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const backgroundClasses = `min-h-screen transition-all duration-500 ${
-    isDark ? 'bg-gradient-to-br from-[#060913] via-[#0b101f] to-[#121a2e]' : 'bg-gradient-to-br from-gray-50 via-orange-50 to-amber-100'
-  }`;
-  const cardClasses = `p-6 rounded-2xl border ${
-    isDark ? 'bg-[#0f1626]/80 border-[#1e2942]/60' : 'bg-white/70 border-gray-200'
-  } backdrop-blur-sm`;
-  const hoverCardClasses = `p-6 rounded-2xl border transition-all duration-300 hover:scale-105 ${
-    isDark ? 'bg-[#0f1626]/80 border-[#1e2942]/60 hover:bg-[#131b2e]/80' : 'bg-white/70 border-gray-200 hover:bg-white'
-  } backdrop-blur-sm`;
-
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    const fetchData = async () => {
-      setIsLoading(true);
-      setError('');
+    if (!isAuthenticated) { navigate('/login'); return; }
+    const fetch = async () => {
+      setIsLoading(true); setError('');
       try {
-        const response = await axios.get('/api/user/dashboard');
-        setDashboardData({
-          user: response.data.user,
-          snippets: response.data.snippets || [],
-        });
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to fetch data');
-      } finally {
-        setIsLoading(false);
-      }
+        const res = await axios.get('/api/user/dashboard');
+        setDashboardData({ user: res.data.user, snippets: res.data.snippets || [] });
+      } catch (e) { setError(e.response?.data?.message || 'Failed to load'); }
+      finally { setIsLoading(false); }
     };
-    fetchData();
+    fetch();
   }, [isAuthenticated, navigate]);
 
-  const getLanguageColor = (language) => getSharedLanguageColor(language, isDark);
+  const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const { user, snippets } = dashboardData;
+  const total = snippets.length;
+  const pub = snippets.filter(s => s.isPublic).length;
+  const priv = total - pub;
+  const langCounts = snippets.reduce((a, s) => { a[s.language] = (a[s.language] || 0) + 1; return a; }, {});
+  const langColors = { javascript: '#FBBF24', python: '#3B82F6', java: '#EF4444', typescript: '#60A5FA', go: '#06B6D4', rust: '#F97316', cpp: '#8B5CF6', csharp: '#10B981', php: '#6366F1', ruby: '#DC2626', swift: '#F05138', kotlin: '#7F52FF', html: '#E34F26', css: '#1572B6', sql: '#00758F', default: '#6B7280' };
+  const sorted = [...snippets].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const recent = sorted.slice(0, 4).map(s => ({ action: 'Created', item: s.title, time: formatDate(s.createdAt), type: 'create' }));
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  };
-
-  const { user: dashboardUser, snippets } = dashboardData;
-  const totalSnippets = snippets.length;
-  const publicSnippets = snippets.filter((s) => s.isPublic).length;
-  const privateSnippets = totalSnippets - publicSnippets;
-  const languageCounts = snippets.reduce((acc, s) => {
-    acc[s.language] = (acc[s.language] || 0) + 1;
-    return acc;
-  }, {});
-  const totalLanguages = Object.keys(languageCounts).length;
-  const getStatColors = (color) => {
-    const mappings = {
-      blue: {
-        bg: isDark ? 'bg-blue-900/30' : 'bg-blue-100',
-        text: isDark ? 'text-blue-400' : 'text-blue-600',
-      },
-      green: {
-        bg: isDark ? 'bg-green-900/30' : 'bg-green-100',
-        text: isDark ? 'text-green-400' : 'text-green-600',
-      },
-      red: {
-        bg: isDark ? 'bg-red-900/30' : 'bg-red-100',
-        text: isDark ? 'text-red-400' : 'text-red-600',
-      },
-      purple: {
-        bg: isDark ? 'bg-purple-900/30' : 'bg-purple-100',
-        text: isDark ? 'text-purple-400' : 'text-purple-600',
-      },
-    };
-    return mappings[color] || mappings.blue;
-  };
-
-  const languageColorMap = {
-    javascript: '#FBBF24',
-    python: '#3B82F6',
-    java: '#EF4444',
-    typescript: '#60A5FA',
-    go: '#06B6D4',
-    rust: '#F97316',
-    cpp: '#8B5CF6',
-    csharp: '#10B981',
-    php: '#6366F1',
-    ruby: '#DC2626',
-    swift: '#F05138',
-    kotlin: '#7F52FF',
-    html: '#E34F26',
-    css: '#1572B6',
-    sql: '#00758F',
-    default: '#6B7280',
-  };
-
-  const sortedSnippets = [...snippets].sort(
-    (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-  );
-
-  const recentActivity = sortedSnippets.slice(0, 4).map((snippet) => ({
-    action: 'Created',
-    item: snippet.title,
-    time: formatDate(snippet.createdAt),
-    type: 'create',
-  }));
-
-  if (isLoading) {
-    return (
-      <div className={`${backgroundClasses} flex items-center justify-center px-4 py-8 animate-fade-in-up`}>
-        <div className="text-center">
-          <Loader2 size={48} className={`animate-spin mb-4 ${isDark ? 'text-orange-400' : 'text-orange-500'}`} />
-          <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Loading your dashboard...</p>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-bg-primary"><div className="text-center"><Loader2 size={40} className="animate-spin mb-3 text-[#FF5F1F]" /><p className="text-body-sm text-neutral-500 dark:text-neutral-400">Loading dashboard...</p></div></div>;
 
   return (
-    <div className={backgroundClasses}>
-      <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        {error && (
-          <div className={`p-4 rounded-lg flex items-center space-x-2 animate-fade-in ${isDark ? 'bg-red-900/20 border border-red-700 text-red-400' : 'bg-red-50 border border-red-200 text-red-700'}`}>
-            <AlertCircle size={18} /><span className="text-sm">{error}</span>
-          </div>
-        )}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[
-            { label: 'Total Snippets', value: totalSnippets, icon: FileText, color: 'blue' },
-            { label: 'Public Snippets', value: publicSnippets, icon: Globe, color: 'green' },
-            { label: 'Private Snippets', value: privateSnippets, icon: Lock, color: 'red' },
-            { label: 'Languages Used', value: totalLanguages, icon: Code2, color: 'purple' },
-          ].map((stat, index) => (
-            <div
-              key={stat.label}
-              className={`${hoverCardClasses} animate-fade-in-up`}
-              style={{ animationDelay: `${index * 0.1}s` }}
-            >
+    <div className="min-h-screen py-8 bg-neutral-50 dark:bg-bg-primary">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {error && <div className="p-3 rounded-lg flex items-center gap-2 animate-fade-in bg-red-50 border border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-400"><AlertCircle size={16} /><span className="text-sm">{error}</span></div>}
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[{ label: 'Total', value: total, icon: FileText }, { label: 'Public', value: pub, icon: Globe }, { label: 'Private', value: priv, icon: Lock }, { label: 'Languages', value: Object.keys(langCounts).length, icon: Code2 }].map((s, i) => (
+            <div key={s.label} className="card animate-fade-in-up" style={{ animationDelay: `${i * 0.05}s` }}>
               <div className="flex items-center justify-between">
-                <div>
-                  <p className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{stat.label}</p>
-                  <p className={`text-3xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{stat.value}</p>
-                </div>
-                <div className={`p-3 rounded-xl ${getStatColors(stat.color).bg}`}>
-                  <stat.icon size={24} className={getStatColors(stat.color).text} />
-                </div>
+                <div><p className="text-caption text-neutral-500 dark:text-neutral-400">{s.label}</p><p className="text-h1 mt-0.5">{s.value}</p></div>
+                <div className="p-2.5 rounded-lg bg-[#FF5F1F]/10"><s.icon size={22} className="text-[#FF5F1F]" /></div>
               </div>
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-6">
-            <div className={`${cardClasses} animate-fade-in-up`}>
-              <h3 className={`text-lg font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>Quick Actions</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Link
-                  to="/mysnippet/new"
-                  className={`flex items-center space-x-3 p-4 rounded-xl border transition-all duration-300 hover:scale-105 ${isDark ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white border-transparent' : 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white border-transparent'}`}
-                  aria-label="Create New Snippet"
-                >
-                  <Plus size={20} /><span className="font-medium">Create New Snippet</span>
-                </Link>
-                <Link
-                  to="/profile"
-                  className={`flex items-center space-x-3 p-4 rounded-xl border transition-all duration-300 hover:scale-105 ${isDark ? 'bg-gray-700 hover:bg-gray-600 text-white border-gray-600' : 'bg-gray-100 hover:bg-gray-200 text-gray-900 border-gray-300'}`}
-                  aria-label="Edit Profile"
-                >
-                  <Edit3 size={20} /><span className="font-medium">Edit Profile</span>
-                </Link>
+            <div className="card">
+              <h2 className="text-h3 mb-4">Quick Actions</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Link to="/mysnippet/new" className="btn btn-primary"><Plus size={18} /><span className="ml-2 font-medium">New Snippet</span></Link>
+                <Link to="/profile" className="btn btn-secondary"><Edit3 size={18} /><span className="ml-2 font-medium">Edit Profile</span></Link>
               </div>
             </div>
-            <div className={`${cardClasses} animate-fade-in-up`}>
-              <div className="flex items-center justify-between mb-6">
-                <h3 className={`text-lg font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                  Recent Snippets
-                </h3>
-                <Link
-                  to="/mysnippet"
-                  className={`text-sm font-medium ${
-                    isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-700'
-                  } transition-colors`}
-                  aria-label="View All Snippets"
-                >
-                  View All
-                </Link>
-              </div>
-              <div className="space-y-4">
-                {sortedSnippets.slice(0, 4).map((snippet) => (
-                  <div
-                    key={snippet._id}
-                    className={`p-4 rounded-xl border transition-all duration-200 hover:scale-[1.02] ${
-                      isDark 
-                        ? 'bg-[#131b2e]/50 border-[#1e2942]/60 hover:bg-[#131b2e]/80' 
-                        : 'bg-gray-50 border-gray-200 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1 min-w-0">
-                        <h4 className={`font-semibold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                          {snippet.title}
-                        </h4>
-                        <p className={`text-sm mt-1 line-clamp-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {snippet.description || 'No description'}
-                        </p>
-                      </div>
-                      <div className={`ml-4 px-2 py-1 rounded-full text-xs font-medium border flex items-center space-x-1 ${
-                        snippet.isPublic 
-                          ? isDark ? 'bg-green-900/30 text-green-400 border-green-600/30' : 'bg-green-100 text-green-800 border-green-200'
-                          : isDark ? 'bg-[#131b2e]/50 text-slate-400 border-[#1e2942]/60' : 'bg-gray-100 text-gray-700 border-gray-200'
-                      }`}>
-                        {snippet.isPublic ? <Globe size={10} /> : <Lock size={10} />}
-                        <span>{snippet.isPublic ? 'Public' : 'Private'}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getLanguageColor(snippet.language)}`}>
-                          {snippet.language}
-                        </span>
-                      </div>
-                      <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
-                        {formatDate(snippet.createdAt)}
+            <div className="card">
+              <div className="flex items-center justify-between mb-4"><h2 className="text-h3">Recent Snippets</h2><Link to="/mysnippet" className="btn btn-ghost btn-sm">View All</Link></div>
+              <div className="space-y-3">
+                {sorted.slice(0, 4).map(s => (
+                  <div key={s._id} className="p-3 rounded-lg border border-neutral-200 bg-neutral-50 dark:border-border-primary dark:bg-neutral-900/30 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800/50">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1 min-w-0"><h4 className="font-medium truncate text-neutral-900 dark:text-white">{s.title}</h4><p className="text-body-sm text-neutral-600 dark:text-neutral-400 line-clamp-2 mt-0.5">{s.description || 'No description'}</p></div>
+                      <span className={`badge badge-success ml-3 px-2 py-0.5 text-xs ${s.isPublic ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-600/30' : 'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700'}`}>
+                        {s.isPublic ? <> <Globe size={10} className="mr-1" />Public </> : <> <Lock size={10} className="mr-1" />Private </>}
                       </span>
                     </div>
+                    <div className="flex items-center justify-between"><span className="badge badge-primary">{s.language}</span><span className="text-caption text-neutral-500 dark:text-neutral-400">{formatDate(s.createdAt)}</span></div>
                   </div>
                 ))}
-                {snippets.length === 0 && (
-                  <div className="text-center py-6">
-                    <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>No snippets yet! Create one to get started.</p>
-                    <Link
-                      to="/mysnippet/new"
-                      className={`mt-2 inline-flex items-center space-x-1 px-4 py-2 rounded-lg font-semibold text-white ${isDark ? 'bg-orange-500 hover:bg-orange-600' : 'bg-orange-600 hover:bg-orange-700'}`}
-                      aria-label="Create New Snippet"
-                    >
-                      <Plus size={16} /><span>Create Snippet</span>
-                    </Link>
-                  </div>
-                )}
+                {snippets.length === 0 && <div className="text-center py-8"><p className="text-body-sm text-neutral-500 dark:text-neutral-400 mb-3">No snippets yet</p><Link to="/mysnippet/new" className="btn btn-primary"><Plus size={15} className="mr-1" />Create First Snippet</Link></div>}
               </div>
             </div>
           </div>
+
           <div className="space-y-6">
-            <div className={`${cardClasses} animate-fade-in-up`}>
-              <div className="text-center">
-                <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${isDark ? 'bg-gradient-to-r from-orange-500 to-amber-500' : 'bg-gradient-to-r from-orange-600 to-amber-600'}`}>
-                  <User2 size={24} className="text-white" />
-                </div>
-                <h4 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>{dashboardUser?.profile?.name || dashboardUser?.username}</h4>
-                <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{dashboardUser?.email}</p>
-                <div className="mt-4 flex items-center justify-center space-x-2">
-                  <Code2 size={16} className={isDark ? 'text-orange-400' : 'text-orange-600'} />
-                  <span className={`text-sm font-medium ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>{dashboardUser?.profile?.favoriteLanguage || 'Not set'}</span>
-                </div>
-                <p className={`text-sm mt-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{dashboardUser?.profile?.bio || 'No bio provided'}</p>
-                <Link
-                  to="/profile"
-                  className={`mt-4 inline-flex items-center space-x-1 px-4 py-2 rounded-lg font-semibold text-white ${isDark ? 'bg-orange-500 hover:bg-orange-600' : 'bg-orange-600 hover:bg-orange-700'}`}
-                  aria-label="Edit Profile"
-                >
-                  <Edit3 size={16} /><span>Edit Profile</span>
-                </Link>
-              </div>
+            <div className="card text-center">
+              <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-r from-[#FF5F1F] to-[#FF854D] flex items-center justify-center"><User size={28} className="text-white" /></div>
+              <h3 className="text-h3">{user?.profile?.name || user?.username}</h3>
+              <p className="text-body-sm text-neutral-600 dark:text-neutral-400">{user?.email}</p>
+              <div className="mt-3 flex items-center justify-center gap-2"><Code2 size={14} className="text-[#FF5F1F]" /><span className="text-body-sm font-medium text-[#FF5F1F] dark:text-[#FF854D]">{user?.profile?.favoriteLanguage || 'Not set'}</span></div>
+              <p className="text-body-sm mt-2 text-neutral-600 dark:text-neutral-400">{user?.profile?.bio || 'No bio'}</p>
+              <Link to="/profile" className="btn btn-primary mt-4 inline-flex"><Edit3 size={15} /><span className="ml-1">Edit Profile</span></Link>
             </div>
-            <div className={`${cardClasses} animate-fade-in-up`}>
-              <h3 className={`text-lg font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>Recent Activity</h3>
+
+            <div className="card">
+              <h2 className="text-h3 mb-4">Recent Activity</h2>
               <div className="space-y-3">
-                {recentActivity.map((activity, index) => (
-                  <div key={index} className="flex items-start space-x-3">
-                    <div className={`p-1.5 rounded-full ${activity.type === 'create' ? 'bg-green-100 text-green-600' : 'bg-blue-100 text-blue-600'}`}>
-                      {activity.type === 'create' ? <Plus size={12} /> : <Edit3 size={12} />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-700'}`}><span className="font-medium">{activity.action}</span> {activity.item}</p>
-                      <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>{activity.time}</p>
-                    </div>
-                  </div>
-                ))}
-                {recentActivity.length === 0 && <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>No recent activity</p>}
+                {recent.map((a, i) => (<div key={i} className="flex items-start gap-3"><div className="p-1.5 rounded-full bg-green-500/10"><Plus size={11} className="text-green-500" /></div><div className="flex-1 min-w-0"><p className="text-body-sm text-neutral-700 dark:text-neutral-300"><span className="font-medium">{a.action}</span> {a.item}</p><p className="text-caption text-neutral-500 dark:text-neutral-400">{a.time}</p></div></div>))}
+                {recent.length === 0 && <p className="text-body-sm text-neutral-500 dark:text-neutral-400">No recent activity</p>}
               </div>
             </div>
-            <div className={`${cardClasses} animate-fade-in-up`}>
-              <h3 className={`text-lg font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>Language Usage</h3>
-              {Object.keys(languageCounts).length > 0 ? (
+
+            <div className="card">
+              <h2 className="text-h3 mb-4">Language Usage</h2>
+              {Object.keys(langCounts).length > 0 ? (
                 <div className="space-y-4">
-                  {/* Stacked bar chart */}
-                  <div className={`h-4 w-full rounded-full overflow-hidden flex ${isDark ? 'bg-[#1e2942]/60' : 'bg-gray-200'}`}>
-                    {Object.entries(languageCounts).map(([lang, count]) => {
-                      const percentage = ((count / totalSnippets) * 100).toFixed(1);
-                      const color = languageColorMap[lang.toLowerCase()] || languageColorMap.default;
-                      return (
-                        <div
-                          key={lang}
-                          style={{ width: `${percentage}%`, backgroundColor: color }}
-                          className="h-full transition-all duration-300 first:rounded-l-full last:rounded-r-full"
-                          title={`${lang}: ${count} (${percentage}%)`}
-                        />
-                      );
+                  <div className="h-3 w-full rounded-full overflow-hidden flex bg-neutral-200 dark:bg-neutral-800">
+                    {Object.entries(langCounts).map(([l, c]) => {
+                      const pct = ((c / total) * 100).toFixed(1);
+                      const color = langColors[l.toLowerCase()] || langColors.default;
+                      return <div key={l} style={{ width: `${pct}%`, backgroundColor: color }} className="h-full transition-all first:rounded-l-full last:rounded-r-full" title={`${l}: ${c} (${pct}%)`} />;
                     })}
                   </div>
-                  
-                  {/* Language details list */}
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                    {Object.entries(languageCounts)
-                      .sort((a, b) => b[1] - a[1])
-                      .map(([lang, count]) => {
-                        const percentage = ((count / totalSnippets) * 100).toFixed(1);
-                        const color = languageColorMap[lang.toLowerCase()] || languageColorMap.default;
-                        return (
-                          <div key={lang} className="flex items-center justify-between text-sm">
-                            <div className="flex items-center space-x-2">
-                              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
-                              <span className={`font-medium ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
-                                {lang}
-                              </span>
-                            </div>
-                            <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                              <span className="font-semibold">{count}</span> {count === 1 ? 'snippet' : 'snippets'} ({percentage}%)
-                            </div>
-                          </div>
-                        );
-                      })}
+                    {Object.entries(langCounts).sort((a, b) => b[1] - a[1]).map(([l, c]) => {
+                      const pct = ((c / total) * 100).toFixed(1);
+                      const color = langColors[l.toLowerCase()] || langColors.default;
+                      return <div key={l} className="flex items-center justify-between text-body-sm"><div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} /><span className="font-medium text-neutral-700 dark:text-neutral-300">{l}</span></div><div className="text-caption text-neutral-500 dark:text-neutral-400"><span className="font-semibold">{c}</span> {c === 1 ? 'snippet' : 'snippets'} ({pct}%)</div></div>;
+                    })}
                   </div>
                 </div>
-              ) : (
-                <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>No language data available</p>
-              )}
+              ) : <p className="text-body-sm text-neutral-500 dark:text-neutral-400">No language data</p>}
             </div>
           </div>
         </div>

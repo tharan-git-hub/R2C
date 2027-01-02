@@ -41,11 +41,7 @@ function CodeEditor({ value, onChange, language = 'JavaScript', isDark = false, 
   }, [language]);
 
   return (
-    <div
-      className={`overflow-hidden rounded-xl border text-sm transition-colors ${
-        isDark ? 'border-[#1e2942] bg-[#0b101f]' : 'border-gray-300 bg-white'
-      }`}
-    >
+    <div className="overflow-hidden rounded-xl border text-sm transition-colors border-neutral-300 bg-white dark:border-border-secondary dark:bg-bg-tertiary">
       <CodeMirror
         value={value}
         height="340px"

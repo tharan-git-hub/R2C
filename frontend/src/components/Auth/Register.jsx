@@ -3,10 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import { User, Mail, Lock, Eye, EyeOff, UserPlus, AlertCircle, CheckCircle } from 'lucide-react';
 import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext.jsx';
-import { useTheme } from '../../Theme/ThemeContext.jsx';
 
 function Register() {
-  const { isDark } = useTheme();
   const { login, isAuthenticated } = useContext(AuthContext);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -20,360 +18,61 @@ function Register() {
   const redirectTimeoutRef = useRef(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    return () => {
-      if (redirectTimeoutRef.current) {
-        clearTimeout(redirectTimeoutRef.current);
-      }
-    };
-  }, []);
+  useEffect(() => { return () => { if (redirectTimeoutRef.current) clearTimeout(redirectTimeoutRef.current); }; }, []);
+  useEffect(() => { if (isAuthenticated) navigate('/dashboard'); }, [isAuthenticated, navigate]);
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/dashboard');
-    }
-  }, [isAuthenticated, navigate]);
-
-  const validatePassword = (pass) => {
-    const checks = {
-      length: pass.length >= 8,
-      uppercase: /[A-Z]/.test(pass),
-      lowercase: /[a-z]/.test(pass),
-      number: /\d/.test(pass)
-    };
-    return checks;
-  };
-
+  const validatePassword = (pass) => ({ length: pass.length >= 8, uppercase: /[A-Z]/.test(pass), lowercase: /[a-z]/.test(pass), number: /\d/.test(pass) });
   const passwordChecks = validatePassword(password);
   const passwordsMatch = password === confirmPassword && password.length > 0;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    if (!Object.values(passwordChecks).every(check => check)) {
-      setError('Password does not meet requirements');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-    
+    if (password !== confirmPassword) { setError('Passwords do not match'); return; }
+    if (!Object.values(passwordChecks).every(c => c)) { setError('Password does not meet requirements'); return; }
+    setLoading(true); setError('');
     try {
-      const response = await axios.post('/api/auth/register', {
-        username,
-        email,
-        password
-      });
-
-      // Show success message briefly
+      const response = await axios.post('/api/auth/register', { username, email, password });
       setSuccess(true);
-      setError('');
-      
-      // Auto-login and redirect after successful registration
-      redirectTimeoutRef.current = setTimeout(() => {
-        login(response.data.token);
-        navigate('/dashboard');
-      }, 1500);
-      
-    } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed. Please try again.');
-      setSuccess(false);
-    } finally {
-      setLoading(false);
-    }
+      redirectTimeoutRef.current = setTimeout(() => { login(response.data.token); navigate('/dashboard'); }, 1500);
+    } catch (err) { setError(err.response?.data?.message || 'Registration failed. Please try again.'); setSuccess(false); }
+    finally { setLoading(false); }
   };
 
   return (
-    <div className={`min-h-screen flex items-center justify-center px-4 py-8 transition-colors duration-500 animate-fade-in-up ${
-      isDark
-        ? 'bg-gradient-to-br from-[#060913] via-[#0b101f] to-[#121a2e]'
-        : 'bg-gradient-to-br from-gray-50 via-orange-50 to-amber-100'
-    }`}>
-      <div className={`w-full max-w-md p-8 rounded-2xl shadow-2xl transition-all duration-500 animate-slide-in-up ${
-        isDark
-          ? 'bg-[#0f1626]/80 border border-[#1e2942]/60 backdrop-blur-lg'
-          : 'bg-white/90 border border-gray-200 backdrop-blur-lg'
-      }`}>
-        {/* Header */}
-        <div className="text-center mb-8 animate-pulse-short">
-          <div className={`inline-flex p-3 rounded-xl mb-4 ${
-            isDark
-              ? 'bg-gradient-to-r from-orange-500 to-amber-500'
-              : 'bg-gradient-to-r from-orange-600 to-amber-600'
-          } transition-transform duration-300 hover:scale-110`}>
-            <UserPlus size={32} className="text-white" />
-          </div>
-          <h2 className={`text-3xl font-bold mb-2 ${
-            isDark ? 'text-white' : 'text-gray-900'
-          } transition-colors duration-300`}>
-            Create Account
-          </h2>
-          <p className={`text-sm ${
-            isDark ? 'text-gray-300' : 'text-gray-600'
-          } transition-colors duration-300`}>
-            Join thousands of developers
-          </p>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 animate-fade-in-up bg-neutral-50 dark:bg-bg-primary">
+      <div className="card w-full max-w-md p-8">
+        <div className="text-center mb-8 animate-fade-in-up">
+          <div className="inline-flex p-3 rounded-lg mb-4 bg-gradient-to-r from-[#FF5F1F] to-[#FF854D] transition-transform hover:scale-105"><UserPlus size={28} className="text-white" /></div>
+          <h1 className="text-h1 mb-2">Create Account</h1>
+          <p className="text-body text-neutral-600 dark:text-neutral-400">Join thousands of developers</p>
         </div>
 
-        {/* Success Message */}
-        {success && (
-          <div className={`p-4 rounded-lg mb-6 flex items-center space-x-2 animate-fade-in ${
-            isDark
-              ? 'bg-green-900/20 border border-green-700 text-green-400'
-              : 'bg-green-50 border border-green-200 text-green-700'
-          }`}>
-            <CheckCircle size={18} />
-            <span className="text-sm">Account created successfully!</span>
-          </div>
-        )}
+        {success && <div className="p-3 rounded-lg mb-6 flex items-center gap-2 animate-fade-in bg-green-50 border border-green-200 text-green-700 dark:bg-green-900/20 dark:border-green-700 dark:text-green-400"><CheckCircle size={16} /><span className="text-sm">Account created successfully!</span></div>}
+        {error && <div className="p-3 rounded-lg mb-6 flex items-center gap-2 animate-fade-in bg-red-50 border border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-400"><AlertCircle size={16} /><span className="text-sm">{error}</span></div>}
 
-        {/* Error Message */}
-        {error && (
-          <div className={`p-4 rounded-lg mb-6 flex items-center space-x-2 animate-fade-in ${
-            isDark
-              ? 'bg-red-900/20 border border-red-700 text-red-400'
-              : 'bg-red-50 border border-red-200 text-red-700'
-          }`}>
-            <AlertCircle size={18} />
-            <span className="text-sm">{error}</span>
-          </div>
-        )}
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.05s' }}><label className="label">Username</label><div className="relative"><div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400"><User size={16} /></div><input type="text" value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="Choose a username" className="input pl-10" /></div></div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Username Field */}
-          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-            <label className={`block text-sm font-medium ${
-              isDark ? 'text-gray-300' : 'text-gray-700'
-            } transition-colors duration-300`}>
-              Username
-            </label>
-            <div className="relative">
-              <div className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${
-                isDark ? 'text-gray-400' : 'text-gray-500'
-              } transition-colors duration-300`}>
-                <User size={18} />
-              </div>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-                className={`w-full pl-10 pr-4 py-3 rounded-lg border transition-all duration-300 ${
-                  isDark
-                    ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400 '
-                    : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 '
-                }`}
-                placeholder="Choose a username"
-              />
-            </div>
+          <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.1s' }}><label className="label">Email Address</label><div className="relative"><div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400"><Mail size={16} /></div><input type="email" value={email} autoComplete="email" onChange={(e) => setEmail(e.target.value)} required placeholder="Enter your email" className="input pl-10" /></div></div>
+
+          <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
+            <label className="label">Password</label>
+            <div className="relative"><div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400"><Lock size={16} /></div><input type={showPassword ? 'text' : 'password'} value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} required placeholder="Create a strong password" className="input pl-10 pr-12" /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-[#FF5F1F] transition-colors">{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
+            {password && <div className="p-3 rounded-lg bg-neutral-100 dark:bg-neutral-900/30"><p className="text-caption font-medium mb-2 text-neutral-700 dark:text-neutral-300">Requirements:</p><div className="space-y-1">{Object.entries({ '8+ chars': passwordChecks.length, 'Uppercase': passwordChecks.uppercase, 'Lowercase': passwordChecks.lowercase, 'Number': passwordChecks.number }).map(([req, met]) => (<div key={req} className="flex items-center gap-2"><CheckCircle size={12} className={`transition-colors ${met ? 'text-green-500' : 'text-neutral-400'}`} /><span className={`text-caption transition-colors ${met ? 'text-green-500' : 'text-neutral-500 dark:text-neutral-400'}`}>{req}</span></div>))}</div></div>}
           </div>
 
-          {/* Email Field */}
-          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-            <label className={`block text-sm font-medium ${
-              isDark ? 'text-gray-300' : 'text-gray-700'
-            } transition-colors duration-300`}>
-              Email Address
-            </label>
-            <div className="relative">
-              <div className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${
-                isDark ? 'text-gray-400' : 'text-gray-500'
-              } transition-colors duration-300`}>
-                <Mail size={18} />
-              </div>
-              <input
-                type="email"
-                value={email}
-                autoComplete="email"
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className={`w-full pl-10 pr-4 py-3 rounded-lg border transition-all duration-300 ${
-                  isDark
-                    ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400 '
-                    : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 '
-                }`}
-                placeholder="Enter your email"
-              />
-            </div>
-          </div>
+          <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+            <label className="label">Confirm Password</label>
+            <div className="relative"><div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400"><Lock size={16} /></div><input type={showConfirmPassword ? 'text' : 'password'} value={confirmPassword} autoComplete="new-password" onChange={(e) => setConfirmPassword(e.target.value)} required placeholder="Confirm your password" className="input pl-10 pr-12" /><button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-[#FF5F1F] transition-colors">{showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
+            {confirmPassword && <div className="flex items-center gap-2"><CheckCircle size={12} className={`transition-colors ${passwordsMatch ? 'text-green-500' : 'text-red-500'}`} /><span className={`text-caption transition-colors ${passwordsMatch ? 'text-green-500' : 'text-red-500'}`}>{passwordsMatch ? 'Passwords match' : 'Passwords do not match'}</span></div>}</div>
 
-          {/* Password Field */}
-          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
-            <label className={`block text-sm font-medium ${
-              isDark ? 'text-gray-300' : 'text-gray-700'
-            } transition-colors duration-300`}>
-              Password
-            </label>
-            <div className="relative">
-              <div className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${
-                isDark ? 'text-gray-400' : 'text-gray-500'
-              } transition-colors duration-300`}>
-                <Lock size={18} />
-              </div>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                autoComplete="new-password"
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className={`w-full pl-10 pr-12 py-3 rounded-lg border transition-all duration-300 ${
-                  isDark
-                    ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400'
-                    : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'
-                }`}
-                placeholder="Create a strong password"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className={`absolute inset-y-0 right-0 pr-3 flex items-center transition-colors duration-300 ${
-                  isDark ? 'text-gray-400 hover:text-orange-400' : 'text-gray-500 hover:text-orange-500'
-                }`}
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-
-            {/* Password Requirements */}
-            {password && (
-              <div className={`p-3 rounded-lg transition-all duration-300 ${
-                isDark ? 'bg-gray-800/50' : 'bg-gray-50'
-              }`}>
-                <p className={`text-xs font-medium mb-2 ${
-                  isDark ? 'text-gray-300' : 'text-gray-700'
-                }`}>
-                  Password Requirements:
-                </p>
-                <div className="space-y-1">
-                  {Object.entries({
-                    'At least 8 characters': passwordChecks.length,
-                    'One uppercase letter': passwordChecks.uppercase,
-                    'One lowercase letter': passwordChecks.lowercase,
-                    'One number': passwordChecks.number
-                  }).map(([requirement, met]) => (
-                    <div key={requirement} className="flex items-center space-x-2">
-                      <CheckCircle 
-                        size={14} 
-                        className={`transition-colors duration-200 ${met ? 'text-green-500' : 'text-gray-400'}`} 
-                      />
-                      <span className={`text-xs transition-colors duration-200 ${met ? 'text-green-500' : isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                        {requirement}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Confirm Password Field */}
-          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
-            <label className={`block text-sm font-medium ${
-              isDark ? 'text-gray-300' : 'text-gray-700'
-            } transition-colors duration-300`}>
-              Confirm Password
-            </label>
-            <div className="relative">
-              <div className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${
-                isDark ? 'text-gray-400' : 'text-gray-500'
-              } transition-colors duration-300`}>
-                <Lock size={18} />
-              </div>
-              <input
-                type={showConfirmPassword ? 'text' : 'password'}
-                value={confirmPassword}
-                autoComplete="new-password"
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                className={`w-full pl-10 pr-12 py-3 rounded-lg border transition-all duration-300 ${
-                  isDark
-                    ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400'
-                    : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'
-                }`}
-                placeholder="Confirm your password"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className={`absolute inset-y-0 right-0 pr-3 flex items-center transition-colors duration-300 ${
-                  isDark ? 'text-gray-400 hover:text-orange-400' : 'text-gray-500 hover:text-orange-500'
-                }`}
-              >
-                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-
-            {/* Password Match Indicator */}
-            {confirmPassword && (
-              <div className="flex items-center space-x-2">
-                <CheckCircle 
-                  size={14} 
-                  className={`transition-colors duration-200 ${passwordsMatch ? 'text-green-500' : 'text-red-500'}`} 
-                />
-                <span className={`text-xs transition-colors duration-200 ${passwordsMatch ? 'text-green-500' : 'text-red-500'}`}>
-                  {passwordsMatch ? 'Passwords match' : 'Passwords do not match'}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={loading || success || !passwordsMatch || !Object.values(passwordChecks).every(Boolean) || !username || !email}
-            className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50 animate-pulse-short ${
-              isDark
-                ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25'
-                : 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 shadow-lg shadow-orange-600/25'
-            }`}
-          >
-            {loading ? (
-              <div className="flex items-center justify-center space-x-2">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                <span>Creating Account...</span>
-              </div>
-            ) : (
-              <div className="flex items-center justify-center space-x-2">
-                <UserPlus size={18} />
-                <span>Create Account</span>
-              </div>
-            )}
+          <button type="submit" disabled={loading || success || !passwordsMatch || !Object.values(passwordChecks).every(c => c) || !username || !email} className="btn btn-primary w-full">
+            {loading ? (<><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Creating Account... </>) : (<><UserPlus size={16} /> Create Account </>)}
           </button>
         </form>
 
-        {/* Footer */}
-        <div className="mt-8 text-center animate-fade-in-up" style={{ animationDelay: '0.5s' }}>
-          <p className={`text-sm ${
-            isDark ? 'text-gray-300' : 'text-gray-600'
-          } transition-colors duration-300`}>
-            Already have an account?{' '}
-            <Link
-              to="/login"
-              className={`font-medium transition-colors duration-300 hover:underline ${
-                isDark
-                  ? 'text-orange-400 hover:text-orange-300'
-                  : 'text-orange-500 hover:text-orange-600'
-              }`}
-            >
-              Sign in here
-            </Link>
-          </p>
-        </div>
-
-        {/* Divider */}
-        <div className={`mt-8 pt-6 border-t ${isDark ? 'border-[#1e2942]/60' : 'border-gray-200'} animate-fade-in-up`} style={{ animationDelay: '0.6s' }}>
-          <p className={`text-xs text-center ${
-            isDark ? 'text-gray-400' : 'text-gray-400'
-          } transition-colors duration-300`}>
-            By creating an account, you agree to our Terms of Service
-          </p>
-        </div>
+        <p className="mt-6 text-center text-body-sm text-neutral-600 dark:text-neutral-400 animate-fade-in-up" style={{ animationDelay: '0.25s' }}>Already have an account? <Link to="/login" className="font-medium text-[#FF5F1F] hover:text-[#E64D10] dark:text-[#FF854D] dark:hover:text-[#FF5F1F] underline">Sign in</Link></p>
+        <div className="mt-6 pt-6 border-t border-neutral-200 dark:border-border-primary animate-fade-in-up" style={{ animationDelay: '0.3s' }}><p className="text-caption text-center text-neutral-500 dark:text-neutral-400">By creating an account, you agree to our Terms of Service</p></div>
       </div>
     </div>
   );
