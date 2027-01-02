@@ -11,17 +11,30 @@ const {
   getAllPublicSnippets,
 } = require('../controllers/snippetController');
 const authMiddleware = require('../middleware/authMiddleware');
+const validate = require('../middleware/validate');
+const {
+  createSnippetSchema,
+  updateSnippetSchema,
+  objectIdParamSchema,
+  tagsQuerySchema,
+} = require('../validators/schemas');
 
 router.get('/', getAllPublicSnippets);
 
 router.get('/my-snippets', authMiddleware, getMySnippets);
 
-router.get('/search2', searchPublicSnippets);
-router.get('/search', authMiddleware, searchSnippets);
+router.get('/search2', validate(tagsQuerySchema, 'query'), searchPublicSnippets);
+router.get('/search', authMiddleware, validate(tagsQuerySchema, 'query'), searchSnippets);
 
-router.post('/', authMiddleware, createSnippet);
-router.get('/:id', authMiddleware.optionalAuth, getSnippetById);
-router.put('/:id', authMiddleware, updateSnippet);
-router.delete('/:id', authMiddleware, deleteSnippet);
+router.post('/', authMiddleware, validate(createSnippetSchema), createSnippet);
+router.get('/:id', authMiddleware.optionalAuth, validate(objectIdParamSchema, 'params'), getSnippetById);
+router.put(
+  '/:id',
+  authMiddleware,
+  validate(objectIdParamSchema, 'params'),
+  validate(updateSnippetSchema),
+  updateSnippet
+);
+router.delete('/:id', authMiddleware, validate(objectIdParamSchema, 'params'), deleteSnippet);
 
 module.exports = router;
