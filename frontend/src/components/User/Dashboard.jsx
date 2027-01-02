@@ -14,7 +14,7 @@ function Dashboard() {
 
   useEffect(() => {
     if (!isAuthenticated) { navigate('/login'); return; }
-    const fetch = async () => {
+    const fetchDashboard = async () => {
       setIsLoading(true); setError('');
       try {
         const res = await axios.get('/api/user/dashboard');
@@ -22,7 +22,7 @@ function Dashboard() {
       } catch (e) { setError(e.response?.data?.message || 'Failed to load'); }
       finally { setIsLoading(false); }
     };
-    fetch();
+    void fetchDashboard();
   }, [isAuthenticated, navigate]);
 
   const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -94,7 +94,7 @@ function Dashboard() {
             <div className="card p-6">
               <h2 className="text-h3 mb-4">Recent Activity</h2>
               <div className="space-y-3">
-                {recent.map((a, i) => (<div key={i} className="flex items-start gap-3 min-w-0"><div className="p-1.5 rounded-full shrink-0 bg-emerald-500/10 border border-emerald-500/20"><Plus size={11} className="text-emerald-500" /></div><div className="flex-1 min-w-0"><p className="text-body-sm text-neutral-700 dark:text-neutral-300 truncate"><span className="font-medium">{a.action}</span> {a.item}</p><p className="text-caption text-neutral-500 dark:text-neutral-400">{a.time}</p></div></div>))}
+                {recent.map((a) => (<div key={`${a.action}-${a.item}-${a.time}`} className="flex items-start gap-3 min-w-0"><div className="p-1.5 rounded-full shrink-0 bg-emerald-500/10 border border-emerald-500/20"><Plus size={11} className="text-emerald-500" /></div><div className="flex-1 min-w-0"><p className="text-body-sm text-neutral-700 dark:text-neutral-300 truncate"><span className="font-medium">{a.action}</span> {a.item}</p><p className="text-caption text-neutral-500 dark:text-neutral-400">{a.time}</p></div></div>))}
                 {recent.length === 0 && <p className="text-body-sm text-neutral-500 dark:text-neutral-400">No recent activity</p>}
               </div>
             </div>

@@ -1,6 +1,18 @@
 import { useMemo } from 'react';
 import { computeLineDiff } from '../../utils/diff.js';
 
+const ROW_STYLES = {
+  add: 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300',
+  remove: 'bg-red-500/12 text-red-800 dark:text-red-300',
+  equal: 'text-neutral-700 dark:text-neutral-300',
+};
+
+const ROW_PREFIX = {
+  add: '+',
+  remove: '-',
+  equal: ' ',
+};
+
 function DiffViewer({ before, after, beforeLabel = 'Previous', afterLabel = 'Current' }) {
   const lines = useMemo(() => computeLineDiff(before, after), [before, after]);
   const added = lines.filter((l) => l.type === 'add').length;
@@ -19,17 +31,13 @@ function DiffViewer({ before, after, beforeLabel = 'Previous', afterLabel = 'Cur
       </div>
 
       <div className="max-h-[480px] overflow-auto font-mono text-xs leading-6">
-        {lines.map((line, index) => {
-          const rowClass =
-            line.type === 'add'
-              ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300'
-              : line.type === 'remove'
-                ? 'bg-red-500/12 text-red-800 dark:text-red-300'
-                : 'text-neutral-700 dark:text-neutral-300';
-          const prefix = line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' ';
+        {lines.map((line) => {
+          const rowClass = ROW_STYLES[line.type] || ROW_STYLES.equal;
+          const prefix = ROW_PREFIX[line.type] || ' ';
+          const lineKey = `${line.type}-${line.oldLine ?? 'n'}-${line.newLine ?? 'n'}`;
 
           return (
-            <div key={`${line.type}-${index}`} className={`flex px-3 ${rowClass}`}>
+            <div key={lineKey} className={`flex px-3 ${rowClass}`}>
               <span className="w-9 shrink-0 select-none text-right pr-2 opacity-50">
                 {line.oldLine ?? ''}
               </span>

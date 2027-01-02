@@ -10,6 +10,14 @@ export function SnippetCardSkeleton() {
   );
 }
 
+const SKELETON_KEYS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12'];
+
 export function SnippetSkeletonGrid({ count = 6 }) {
-  return <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading snippets">{Array.from({ length: count }).map((_, i) => <SnippetCardSkeleton key={i} />)}</div>;
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading snippets">
+      {SKELETON_KEYS.slice(0, count).map((key) => (
+        <SnippetCardSkeleton key={key} />
+      ))}
+    </div>
+  );
 }

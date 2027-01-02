@@ -39,19 +39,19 @@ function Login() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.05s' }}>
-            <label className="label">Email Address</label>
+            <label htmlFor="login-email" className="label">Email Address</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400"><Mail size={16} /></div>
-              <input type="email" value={email} autoComplete="email" onChange={(e) => setEmail(e.target.value)} required placeholder="Enter your email" className="input pl-10" />
+              <input id="login-email" type="email" value={email} autoComplete="email" onChange={(e) => setEmail(e.target.value)} required placeholder="Enter your email" className="input pl-10" />
             </div>
           </div>
 
           <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-            <label className="label">Password</label>
+            <label htmlFor="login-password" className="label">Password</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400"><Lock size={16} /></div>
-              <input type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Enter your password" className="input pl-10 pr-12" />
-              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-[#FF5F1F] transition-colors">{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+              <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Enter your password" className="input pl-10 pr-12" />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-[#FF5F1F] transition-colors">{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button>
             </div>
           </div>
 

@@ -39,6 +39,45 @@ const getCurrentUserId = () => {
   }
 };
 
+function HistoryPanel({ loading, revisions, selectedRevision, onSelect, currentCode }) {
+  if (loading) {
+    return <p className="py-8 text-center text-body-sm text-neutral-500">Loading history...</p>;
+  }
+  if (revisions.length === 0) {
+    return (
+      <p className="py-8 text-center text-body-sm text-neutral-500">
+        No previous revisions yet. Edit this snippet to create its first revision snapshot.
+      </p>
+    );
+  }
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        {revisions.map((rev) => (
+          <button
+            key={rev._id}
+            type="button"
+            onClick={() => onSelect(rev)}
+            className={`btn btn-sm ${
+              selectedRevision?._id === rev._id ? 'btn-primary' : 'btn-secondary'
+            }`}
+          >
+            v{rev.version} • {formatShortDate(rev.createdAt)}
+          </button>
+        ))}
+      </div>
+      {selectedRevision && (
+        <DiffViewer
+          before={selectedRevision.code}
+          after={currentCode}
+          beforeLabel={`Revision v${selectedRevision.version}`}
+          afterLabel="Current"
+        />
+      )}
+    </>
+  );
+}
+
 function SnippetView() {
   const { isDark } = useTheme();
   const { showToast } = useToast();
@@ -83,7 +122,7 @@ function SnippetView() {
         setLoading(false);
       }
     };
-    loadSnippet();
+    void loadSnippet();
   }, [id, shareToken, isAuthenticated]);
 
   const loadRevisions = async () => {
@@ -104,7 +143,7 @@ function SnippetView() {
   const switchTab = (tab) => {
     setActiveTab(tab);
     if (tab === 'history' && revisions.length === 0 && !revisionsLoading) {
-      loadRevisions();
+      void loadRevisions();
     }
   };
 
@@ -311,8 +350,8 @@ function SnippetView() {
 
         {snippet.tags?.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-5">
-            {snippet.tags.map((t, i) => (
-              <span key={i} className="badge badge-primary">
+            {snippet.tags.map((t) => (
+              <span key={t} className="badge badge-primary">
                 #{t}
               </span>
             ))}
@@ -380,38 +419,13 @@ function SnippetView() {
           </div>
         ) : (
           <div className="space-y-4">
-            {revisionsLoading ? (
-              <p className="py-8 text-center text-body-sm text-neutral-500">Loading history...</p>
-            ) : revisions.length === 0 ? (
-              <p className="py-8 text-center text-body-sm text-neutral-500">
-                No previous revisions yet. Edit this snippet to create its first revision snapshot.
-              </p>
-            ) : (
-              <>
-                <div className="flex flex-wrap gap-2">
-                  {revisions.map((rev) => (
-                    <button
-                      key={rev._id}
-                      type="button"
-                      onClick={() => setSelectedRevision(rev)}
-                      className={`btn btn-sm ${
-                        selectedRevision?._id === rev._id ? 'btn-primary' : 'btn-secondary'
-                      }`}
-                    >
-                      v{rev.version} • {formatShortDate(rev.createdAt)}
-                    </button>
-                  ))}
-                </div>
-                {selectedRevision && (
-                  <DiffViewer
-                    before={selectedRevision.code}
-                    after={snippet.code}
-                    beforeLabel={`Revision v${selectedRevision.version}`}
-                    afterLabel="Current"
-                  />
-                )}
-              </>
-            )}
+            <HistoryPanel
+              loading={revisionsLoading}
+              revisions={revisions}
+              selectedRevision={selectedRevision}
+              onSelect={setSelectedRevision}
+              currentCode={snippet.code}
+            />
           </div>
         )}
       </div>

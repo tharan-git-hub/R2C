@@ -59,7 +59,11 @@ function CommandPalette({ isOpen, onClose }) {
     ...filtered.map(a => ({ id: a.id, type: 'action', action: a, run: a.run }))
   ], [snippets, filtered, navigate]);
 
-  const pick = (it) => { if (!it) return; it.run(); onClose(); };
+  const pick = (it) => {
+    if (!it) return;
+    it.run();
+    onClose();
+  };
   const handleKey = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive(i => items.length ? (i + 1) % items.length : 0); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(i => items.length ? (i - 1 + items.length) % items.length : 0); }

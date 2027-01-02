@@ -13,7 +13,18 @@ const LIMITS = [
   { field: 'linkedin', max: 100, msg: 'LinkedIn handle too long' },
 ];
 
-const isValidUrl = (v) => { const t = v.trim(); if (!t) return true; if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(t) && !/^https?:\/\//i.test(t)) return false; const c = /^https?:\/\//i.test(t) ? t : `https://${t}`; try { const p = new URL(c); return (p.protocol === 'http:' || p.protocol === 'https:') && p.hostname.includes('.'); } catch { return false; } };
+const isValidUrl = (v) => {
+  const t = v.trim();
+  if (!t) return true;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(t) && !/^https?:\/\//i.test(t)) return false;
+  const c = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  try {
+    const p = new URL(c);
+    return (p.protocol === 'http:' || p.protocol === 'https:') && p.hostname.includes('.');
+  } catch {
+    return false;
+  }
+};
 
 function Profile() {
   const { isAuthenticated } = useContext(AuthContext);
@@ -27,19 +38,33 @@ function Profile() {
 
   useEffect(() => {
     if (!isAuthenticated) { navigate('/login'); return; }
-    const fetch = async () => {
+    const fetchProfile = async () => {
       setIsLoading(true);
       try {
         const res = await axios.get('/api/user/dashboard');
         const { name, favoriteLanguage, bio, location, website, github, twitter, linkedin } = res.data.user.profile || {};
         setForm({ name: name || '', favoriteLanguage: favoriteLanguage || '', bio: bio || '', email: res.data.user.email || '', location: location || '', website: website || '', github: github || '', twitter: twitter || '', linkedin: linkedin || '' });
-      } catch (e) { setErrors({ general: e.response?.data?.message || 'Failed to load' }); }
-      finally { setIsLoading(false); }
+      } catch (e) {
+        setErrors({ general: e.response?.data?.message || 'Failed to load' });
+      } finally {
+        setIsLoading(false);
+      }
     };
-    fetch();
+    void fetchProfile();
   }, [isAuthenticated, navigate]);
 
-  const validate = () => { const e = {}; for (const { field, max, msg } of LIMITS) if (form[field].length > max) e[field] = msg; if (!isValidUrl(form.website)) e.website = 'Invalid URL (http/https only)'; return e; };
+  const validate = () => {
+    const e = {};
+    for (const { field, max, msg } of LIMITS) {
+      if (form[field].length > max) {
+        e[field] = msg;
+      }
+    }
+    if (!isValidUrl(form.website)) {
+      e.website = 'Invalid URL (http/https only)';
+    }
+    return e;
+  };
   const save = async () => { const ve = validate(); if (Object.keys(ve).length) { setErrors(ve); return; } setIsSaving(true); setErrors({}); setSuccess(''); try { await axios.put('/api/user/profile', { profile: form }); setSuccess('Profile saved!'); setTimeout(() => setSuccess(''), 3000); } catch (e) { setErrors({ general: e.response?.data?.message || 'Save failed' }); } finally { setIsSaving(false); } };
   const change = (f, v) => { setForm({ ...form, [f]: v }); setErrors({ ...errors, [f]: '' }); };
 
@@ -79,12 +104,12 @@ function Profile() {
                 <div className="card p-6 space-y-6">
                   <h2 className="text-h3 mb-4">Basic Information</h2>
                   <div className="grid gap-4 md:grid-cols-2">
-                    <div><label className="label">Full Name</label><input value={form.name} onChange={e => change('name', e.target.value)} placeholder="Your name" className="input" />{errors.name && <p className="text-red-500 text-caption mt-1">{errors.name}</p>}</div>
-                    <div><label className="label">Email</label><input value={form.email} disabled className="input bg-neutral-100 dark:bg-neutral-800 cursor-not-allowed" /></div>
-                    <div><label className="label">Favorite Language</label><select value={form.favoriteLanguage} onChange={e => change('favoriteLanguage', e.target.value)} className="input"><option value="">Select</option>{langs.map(l => <option key={l} value={l}>{l}</option>)}</select></div>
-                    <div><label className="label">Location</label><input value={form.location} onChange={e => change('location', e.target.value)} placeholder="City, Country" className="input" />{errors.location && <p className="text-red-500 text-caption mt-1">{errors.location}</p>}</div>
+                    <div><label htmlFor="profile-name" className="label">Full Name</label><input id="profile-name" value={form.name} onChange={e => change('name', e.target.value)} placeholder="Your name" className="input" />{errors.name && <p className="text-red-500 text-caption mt-1">{errors.name}</p>}</div>
+                    <div><label htmlFor="profile-email" className="label">Email</label><input id="profile-email" value={form.email} disabled className="input bg-neutral-100 dark:bg-neutral-800 cursor-not-allowed" /></div>
+                    <div><label htmlFor="profile-language" className="label">Favorite Language</label><select id="profile-language" value={form.favoriteLanguage} onChange={e => change('favoriteLanguage', e.target.value)} className="input"><option value="">Select</option>{langs.map(l => <option key={l} value={l}>{l}</option>)}</select></div>
+                    <div><label htmlFor="profile-location" className="label">Location</label><input id="profile-location" value={form.location} onChange={e => change('location', e.target.value)} placeholder="City, Country" className="input" />{errors.location && <p className="text-red-500 text-caption mt-1">{errors.location}</p>}</div>
                   </div>
-                  <div><label className="label">Bio</label><textarea value={form.bio} onChange={e => change('bio', e.target.value)} placeholder="Tell us about yourself..." rows={4} className="input resize-none" /><p className="text-caption text-right text-neutral-500 dark:text-neutral-400 mt-1">{form.bio.length}/500</p>{errors.bio && <p className="text-red-500 text-caption mt-1">{errors.bio}</p>}</div>
+                  <div><label htmlFor="profile-bio" className="label">Bio</label><textarea id="profile-bio" value={form.bio} onChange={e => change('bio', e.target.value)} placeholder="Tell us about yourself..." rows={4} className="input resize-none" /><p className="text-caption text-right text-neutral-500 dark:text-neutral-400 mt-1">{form.bio.length}/500</p>{errors.bio && <p className="text-red-500 text-caption mt-1">{errors.bio}</p>}</div>
                 </div>
               )}
 
@@ -95,7 +120,7 @@ function Profile() {
                     {[{ icon: Globe, label: 'Website', field: 'website', ph: 'https://yoursite.com' }, { icon: Github, label: 'GitHub', field: 'github', ph: 'username' }, { icon: Twitter, label: 'Twitter', field: 'twitter', ph: '@handle' }, { icon: Linkedin, label: 'LinkedIn', field: 'linkedin', ph: 'profile' }].map(s => (
                       <div key={s.label} className="flex items-center gap-4">
                         <div className="p-3 rounded-lg bg-neutral-100 dark:bg-neutral-800"><s.icon size={18} className="text-neutral-500 dark:text-neutral-400" /></div>
-                        <div className="flex-1"><label className="label">{s.label}</label><input value={form[s.field]} onChange={e => change(s.field, e.target.value)} placeholder={s.ph} className="input" />{errors[s.field] && <p className="text-red-500 text-caption mt-1">{errors[s.field]}</p>}</div>
+                        <div className="flex-1"><label htmlFor={`social-${s.field}`} className="label">{s.label}</label><input id={`social-${s.field}`} value={form[s.field]} onChange={e => change(s.field, e.target.value)} placeholder={s.ph} className="input" />{errors[s.field] && <p className="text-red-500 text-caption mt-1">{errors[s.field]}</p>}</div>
                       </div>
                     ))}
                   </div>

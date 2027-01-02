@@ -32,7 +32,7 @@ function SnippetForm() {
           setFetching(false);
         }
       };
-      f();
+      void f();
     }
   }, [id]);
 
@@ -41,7 +41,10 @@ function SnippetForm() {
     setForm(p => ({ ...p, [name]: type === 'checkbox' ? checked : value }));
   };
 
-  const trackBg = form.isPublic ? '#FF5F1F' : isDark ? '#52525b' : '#d4d4d4';
+  let trackBg = isDark ? '#52525b' : '#d4d4d4';
+  if (form.isPublic) {
+    trackBg = '#FF5F1F';
+  }
   const thumbTransform = form.isPublic ? 'translateX(20px)' : 'translateX(0)';
   const thumbIcon = form.isPublic ? <Globe size={10} className="text-[#FF5F1F]" /> : <Lock size={10} className="text-neutral-500" />;
   const thumbLabel = form.isPublic ? 'Public' : 'Private';
@@ -99,10 +102,10 @@ function SnippetForm() {
                 </div>
                 <div className="space-y-1.5">
                   <div>
-                    <label className="label">Visibility</label>
+                    <span className="label">Visibility</span>
                     <div className="p-3 rounded-lg border border-neutral-200 bg-neutral-50 dark:border-border-primary dark:bg-neutral-900/30">
-                      <label className="flex items-center cursor-pointer">
-                        <input type="checkbox" name="isPublic" checked={form.isPublic} onChange={change} className="sr-only" />
+                      <label htmlFor="snippet-visibility" className="flex items-center cursor-pointer">
+                        <input id="snippet-visibility" type="checkbox" name="isPublic" checked={form.isPublic} onChange={change} className="sr-only" />
                         <div className="relative w-10 h-5 rounded-full transition-colors" style={{ backgroundColor: trackBg }}>
                           <div className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform flex items-center justify-center" style={{ transform: thumbTransform }}>
                             {thumbIcon}

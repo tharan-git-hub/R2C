@@ -62,17 +62,34 @@ function SnippetList() {
         const res = await axios.get('/api/snippets/my-snippets', { params, signal: ctrl.signal });
         setSnippets(res.data.snippets || []);
         setPagination(res.data.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 });
-      } catch (e) { if (axios.isCancel(e)) return; setError(e.response?.data?.message || 'Failed to load'); setSnippets([]); }
-      finally { setIsLoading(false); }
+      } catch (e) {
+        if (axios.isCancel(e)) return;
+        setError(e.response?.data?.message || 'Failed to load');
+        setSnippets([]);
+      } finally {
+        setIsLoading(false);
+      }
     };
-    fetch();
+    void fetch();
     return () => ctrl.abort();
   }, [isAuthenticated, navigate, debouncedQuery, languageFilter, tagsFilter, sortBy, page, location.state?.fromEdit, refreshTick]);
 
   const hasActiveFilters = Boolean(debouncedQuery || languageFilter || tagsFilter.length > 0 || sortBy !== 'newest');
   const openDelete = (s) => setDeleteModal({ show: true, snippet: s });
   const closeDelete = () => setDeleteModal({ show: false, snippet: null });
-  const handleDelete = async () => { const { snippet } = deleteModal; if (!snippet) return; try { await axios.delete(`/api/snippets/${snippet._id}`); showToast('Deleted', 'success'); closeDelete(); setRefreshTick(t => t + 1); } catch (e) { showToast(e.response?.data?.message || 'Failed', 'error'); closeDelete(); } };
+  const handleDelete = async () => {
+    const { snippet } = deleteModal;
+    if (!snippet) return;
+    try {
+      await axios.delete(`/api/snippets/${snippet._id}`);
+      showToast('Deleted', 'success');
+      closeDelete();
+      setRefreshTick(t => t + 1);
+    } catch (e) {
+      showToast(e.response?.data?.message || 'Failed', 'error');
+      closeDelete();
+    }
+  };
   const copyLink = async (id) => { try { await navigator.clipboard.writeText(getShareUrl(id)); showToast('Link copied', 'success'); } catch { showToast('Failed', 'error'); } };
   const isTagActive = (tag) => tagsFilter.some(t => t.toLowerCase() === tag.toLowerCase());
   const toggleTag = (tag) => { setPage(1); setTagsFilter(p => p.some(t => t.toLowerCase() === tag.toLowerCase()) ? p.filter(t => t.toLowerCase() !== tag.toLowerCase()) : [...p, tag]); };
@@ -134,15 +151,15 @@ function SnippetList() {
                   </div>
                 </article>
               ))
-            ) : !hasActiveFilters ? (
+            ) : hasActiveFilters ? (
+              <div className="col-span-full py-12 text-center"><p className="text-body text-neutral-500 dark:text-neutral-400">No snippets match your filters.</p></div>
+            ) : (
               <div className="col-span-full text-center py-16 animate-fade-in-up">
                 <div className="inline-flex p-2.5 rounded-lg mb-3 bg-gradient-to-r from-[#FF5F1F] to-[#FF854D] transition-transform hover:scale-105"><FileText size={28} className="text-white" /></div>
                 <h3 className="text-h2 mb-2">No snippets yet</h3>
                 <p className="text-body text-neutral-600 dark:text-neutral-400 mb-4">Create your first snippet to get started.</p>
                 <Link to="/mysnippet/new" className="btn btn-primary"><Plus size={15} className="mr-1" />Create Snippet</Link>
               </div>
-            ) : (
-              <div className="col-span-full py-12 text-center"><p className="text-body text-neutral-500 dark:text-neutral-400">No snippets match your filters.</p></div>
             )}
           </div>
         )}

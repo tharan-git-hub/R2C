@@ -62,7 +62,10 @@ function Collection() {
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!selectedSnippet) { if (dialog?.open) dialog.close(); return; }
+    if (!selectedSnippet) {
+      if (dialog?.open) dialog.close();
+      return;
+    }
     if (dialog && !dialog.open) dialog.showModal();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -164,7 +167,7 @@ function Collection() {
                 {selectedSnippet.isPublic && <button onClick={() => copyShareLink(selectedSnippet._id)} className="btn btn-ghost btn-sm text-caption"><Share2 size={12} />Copy link</button>}
               </div>
               {selectedSnippet.description && <div className="bg-neutral-100 dark:bg-neutral-900/30 rounded-xl p-5 mb-5"><h3 className="text-h4 mb-2">Description</h3><p className="text-body text-neutral-600 dark:text-neutral-400 leading-relaxed">{selectedSnippet.description}</p></div>}
-              {selectedSnippet.tags.length > 0 && <div className="bg-[#FF5F1F]/10 dark:bg-[#FF5F1F]/10 rounded-xl p-5 mb-5"><h3 className="text-h4 mb-3">Tags</h3><div className="flex flex-wrap gap-2">{selectedSnippet.tags.map((t, i) => (<span key={i} className="badge badge-primary">#{t}</span>))}</div></div>}
+              {selectedSnippet.tags.length > 0 && <div className="bg-[#FF5F1F]/10 dark:bg-[#FF5F1F]/10 rounded-xl p-5 mb-5"><h3 className="text-h4 mb-3">Tags</h3><div className="flex flex-wrap gap-2">{selectedSnippet.tags.map((t) => (<span key={t} className="badge badge-primary">#{t}</span>))}</div></div>}
               <div className="relative">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-h4 flex items-center gap-2"><Code size={16} />Code</h3>

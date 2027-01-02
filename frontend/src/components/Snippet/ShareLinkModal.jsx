@@ -41,7 +41,7 @@ function ShareLinkModal({ show, snippetId, onClose }) {
         setLoading(false);
       }
     };
-    fetchLinks();
+    void fetchLinks();
   }, [show, snippetId, showToast]);
 
   const createLink = async () => {
@@ -137,13 +137,15 @@ function ShareLinkModal({ show, snippetId, onClose }) {
         </div>
 
         <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
-          {loading ? (
+          {loading && (
             <p className="py-6 text-center text-body-sm text-neutral-500">Loading active links...</p>
-          ) : links.length === 0 ? (
+          )}
+          {!loading && links.length === 0 && (
             <p className="py-6 text-center text-body-sm text-neutral-500">
               No active share links yet.
             </p>
-          ) : (
+          )}
+          {!loading &&
             links.map((link) => (
               <div
                 key={link.token}
@@ -178,8 +180,7 @@ function ShareLinkModal({ show, snippetId, onClose }) {
                   </button>
                 </div>
               </div>
-            ))
-          )}
+            ))}
         </div>
       </div>
     </dialog>
