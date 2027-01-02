@@ -66,10 +66,13 @@ const getMySnippets = async (req, res) => {
   }
 };
 
+const PUBLIC_SNIPPET_FIELDS = '_id title description language tags code isPublic createdAt userId';
+
 const getSnippetById = async (req, res) => {
   try {
-    const snippet = await Snippet.findById(req.params.id);
-    if (!snippet || (snippet.userId.toString() !== req.user?.id && !snippet.isPublic)) {
+    const snippet = await Snippet.findById(req.params.id).populate('userId', 'username profile.name');
+    const ownerId = snippet?.userId?._id?.toString() || snippet?.userId?.toString();
+    if (!snippet || (ownerId !== req.user?.id && !snippet.isPublic)) {
       return res.status(404).json({ message: 'Snippet not found or unauthorized' });
     }
     res.json(snippet);
@@ -140,7 +143,10 @@ const searchPublicSnippets = async (req, res) => {
     const snippets = await Snippet.find({
       isPublic: true,
       tags: { $in: tagRegexes },
-    }).select('_id title description language tags code isPublic createdAt');
+    })
+      .sort({ createdAt: -1 })
+      .select(PUBLIC_SNIPPET_FIELDS)
+      .populate('userId', 'username profile.name');
     res.json(snippets);
   } catch (error) {
     console.error(`[${new Date().toISOString()}] Search public snippets error:`, error);
@@ -153,7 +159,8 @@ const getAllPublicSnippets = async (req, res) => {
     const query = applyPagination(
       Snippet.find({ isPublic: true })
         .sort({ createdAt: -1 })
-        .select('_id title description language tags code isPublic createdAt'),
+        .select(PUBLIC_SNIPPET_FIELDS)
+        .populate('userId', 'username profile.name'),
       req.query
     );
     const snippets = await query;
