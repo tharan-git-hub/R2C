@@ -37,7 +37,11 @@ export default [
     },
   },
   {
-    files: ['src/context/AuthContext.jsx', 'src/Theme/ThemeContext.jsx'],
+    files: [
+      'src/context/AuthContext.jsx',
+      'src/context/ToastContext.jsx',
+      'src/Theme/ThemeContext.jsx',
+    ],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

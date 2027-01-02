@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { 
@@ -15,10 +15,14 @@ import {
   Loader2 
 } from 'lucide-react';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { getLanguageColor as getSharedLanguageColor } from '../../utils/languages.js';
+
+const CodeEditor = lazy(() => import('./CodeEditor.jsx'));
 
 function SnippetForm() {
   const { isDark } = useTheme();
+  const { showToast } = useToast();
   const { id } = useParams(); // Snippet ID for edit, undefined for create
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -88,12 +92,16 @@ function SnippetForm() {
     try {
       if (id) {
         await axios.put(`/api/snippets/${id}`, data);
+        showToast('Snippet updated', 'success');
       } else {
         await axios.post('/api/snippets', data);
+        showToast('Snippet created', 'success');
       }
       navigate('/mysnippet', { state: { fromEdit: true } });
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save snippet');
+      const msg = err.response?.data?.message || 'Failed to save snippet';
+      setError(msg);
+      showToast(msg, 'error');
     } finally {
       setIsLoading(false);
     }
@@ -282,25 +290,40 @@ function SnippetForm() {
                 </p>
               </div>
 
-              {/* Code Editor */}
+              {/* Code Editor (CodeMirror 6) */}
               <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.5s' }}>
-                <label className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} transition-colors duration-300`}>
-                  <Code2 size={16} className="inline mr-2" />Code *
-                </label>
-                <div className={`rounded-lg border overflow-hidden ${isDark ? 'border-[#1e2942]/60' : 'border-gray-300'} transition-all duration-300`}>
-                  <textarea
-                    name="code"
-                    value={formData.code}
-                    onChange={handleChange}
-                    placeholder="// Paste your amazing code here...\nfunction helloWorld() {\n    console.log('Hello, World!');\n}"
-                    required
-                    rows={12}
-                    className={`w-full px-4 py-3 font-mono text-sm resize-none focus:outline-none transition-all duration-300 ${
-                      isDark ? 'bg-gray-900 text-gray-100 placeholder-gray-500' : 'bg-gray-900 text-gray-100 placeholder-gray-400'
-                    }`}
-                    style={{ fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace' }}
-                  />
+                <div className="flex items-center justify-between">
+                  <label className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} transition-colors duration-300`}>
+                    <Code2 size={16} className="inline mr-2" />Code *
+                  </label>
+                  <span className={`text-xs font-mono ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
+                    {formData.code ? formData.code.split('\n').length : 0} lines
+                  </span>
                 </div>
+                <Suspense
+                  fallback={
+                    <div
+                      className={`flex h-[340px] items-center justify-center rounded-xl border text-sm ${
+                        isDark
+                          ? 'border-[#1e2942] bg-[#0b101f] text-slate-400'
+                          : 'border-gray-300 bg-gray-50 text-gray-500'
+                      }`}
+                    >
+                      <Loader2 size={18} className="mr-2 animate-spin" />
+                      Loading editor...
+                    </div>
+                  }
+                >
+                  <CodeEditor
+                    value={formData.code}
+                    onChange={(nextValue) =>
+                      setFormData((prev) => ({ ...prev, code: nextValue }))
+                    }
+                    language={formData.language}
+                    isDark={isDark}
+                    placeholder="// Write or paste your code here..."
+                  />
+                </Suspense>
               </div>
 
               {/* Submit Buttons */}

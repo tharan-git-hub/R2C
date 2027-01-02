@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import {
-  Code2, Search, Plus, Edit3, Trash2, Eye, Calendar, Globe, Lock, AlertCircle, FileText, Loader2, X
+  Code2, Search, Plus, Edit3, Trash2, Eye, Calendar, Globe, Lock, AlertCircle, FileText, Share2, X
 } from 'lucide-react';
 import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { getLanguageColor as getSharedLanguageColor } from '../../utils/languages.js';
+import { getShareUrl } from '../../utils/format.js';
+import { SnippetSkeletonGrid } from '../UI/SnippetCardSkeleton.jsx';
 
 function DeleteModal({ show, snippet, isDark, onClose, onConfirm, formatDate }) {
   const dialogRef = useRef(null);
@@ -108,6 +111,7 @@ function DeleteModal({ show, snippet, isDark, onClose, onConfirm, formatDate }) 
 
 function SnippetList() {
   const { isDark } = useTheme();
+  const { showToast } = useToast();
   const { isAuthenticated } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
@@ -196,10 +200,22 @@ function SnippetList() {
       setSnippets(updatedSnippets);
       setFilteredSnippets(searchMode ? filteredSnippets.filter((s) => s._id !== snippet._id) : updatedSnippets);
       setError('');
+      showToast('Snippet deleted', 'success');
       closeDeleteModal();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete snippet');
+      const msg = err.response?.data?.message || 'Failed to delete snippet';
+      setError(msg);
+      showToast(msg, 'error');
       closeDeleteModal();
+    }
+  };
+
+  const copyShareLink = async (snippetId) => {
+    try {
+      await navigator.clipboard.writeText(getShareUrl(snippetId));
+      showToast('Share link copied', 'success');
+    } catch {
+      showToast('Failed to copy share link', 'error');
     }
   };
 
@@ -280,14 +296,7 @@ function SnippetList() {
         )}
 
         {/* Loading State */}
-        {isLoading && (
-          <div className="flex items-center justify-center py-16">
-            <div className="text-center">
-              <Loader2 size={48} className={`animate-spin mb-4 ${isDark ? 'text-orange-400' : 'text-orange-500'}`} />
-              <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'} transition-colors duration-300`}>Loading your awesome snippets...</p>
-            </div>
-          </div>
-        )}
+        {isLoading && <SnippetSkeletonGrid count={6} isDark={isDark} />}
 
         {/* Snippets Grid */}
         {!isLoading && (
@@ -319,9 +328,24 @@ function SnippetList() {
                   <div className="p-6">
                     <div className="flex gap-2">
                       <Link to={`/mysnippet/${snippet._id}`} state={{ fromList: true }} 
-                      className={`flex-1 flex items-center justify-center space-x-1 py-2 px-3 rounded-lg font-semibold text-white transition-all duration-300 ${isDark ? 'bg-gray-500 hover:bg-gray-700' : 'bg-gray-400 hover:bg-gray-700'}`}><Eye size={14} /><span>View</span></Link>
+                      className={`flex-1 flex items-center justify-center space-x-1 py-2 px-3 rounded-lg font-semibold text-white transition-all duration-300 ${isDark ? 'bg-gray-600 hover:bg-gray-700' : 'bg-gray-500 hover:bg-gray-700'}`}><Eye size={14} /><span>View</span></Link>
                       <Link to={`/mysnippet/edit/${snippet._id}`} className={`flex-1 flex items-center justify-center space-x-1 py-2 px-3 rounded-lg font-semibold text-white transition-all duration-300 ${isDark ? 'bg-orange-500 hover:bg-orange-600' : 'bg-orange-600 hover:bg-orange-700'}`}><Edit3 size={14} /><span>Edit</span></Link>
-                      <button onClick={() => openDeleteModal(snippet)} className={`p-2 rounded-lg font-semibold text-white transition-all duration-300 ${isDark ? 'bg-red-500 hover:bg-red-600' : 'bg-red-600 hover:bg-red-700'}`}><Trash2 size={14} /></button>
+                      {snippet.isPublic && (
+                        <button
+                          type="button"
+                          onClick={() => copyShareLink(snippet._id)}
+                          title="Copy share link"
+                          aria-label={`Copy share link for ${snippet.title}`}
+                          className={`p-2 rounded-lg border transition-colors ${
+                            isDark
+                              ? 'border-[#1e2942] text-slate-300 hover:text-white hover:bg-[#131b2e]'
+                              : 'border-gray-300 text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                          }`}
+                        >
+                          <Share2 size={14} />
+                        </button>
+                      )}
+                      <button onClick={() => openDeleteModal(snippet)} aria-label={`Delete ${snippet.title}`} className={`p-2 rounded-lg font-semibold text-white transition-all duration-300 ${isDark ? 'bg-red-500 hover:bg-red-600' : 'bg-red-600 hover:bg-red-700'}`}><Trash2 size={14} /></button>
                     </div>
                   </div>
                 </div>

@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Code2, Globe, Lock, AlertCircle, Copy, Check, Download, ArrowLeft } from 'lucide-react';
+import { Code2, Globe, Lock, AlertCircle, Copy, Check, Download, ArrowLeft, Share2, User, Calendar } from 'lucide-react';
 import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { downloadSnippetFile, getLanguageColor } from '../../utils/languages.js';
+import { formatShortDate, getAuthorLabel, getShareUrl } from '../../utils/format.js';
 import CodeBlock from './CodeBlock.jsx';
 
 function SnippetView() {
   const { isDark } = useTheme();
+  const { showToast } = useToast();
   const { isAuthenticated } = useContext(AuthContext);
   const { id } = useParams();
   const navigate = useNavigate();
@@ -44,9 +47,20 @@ function SnippetView() {
     try {
       await navigator.clipboard.writeText(code);
       setCopySuccess('Copied!');
+      showToast('Code copied to clipboard', 'success');
       setTimeout(() => setCopySuccess(''), 2000);
     } catch {
       setCopySuccess('Failed to copy');
+      showToast('Failed to copy code', 'error');
+    }
+  };
+
+  const copyShareLink = async (snippetId) => {
+    try {
+      await navigator.clipboard.writeText(getShareUrl(snippetId));
+      showToast('Share link copied', 'success');
+    } catch {
+      showToast('Failed to copy share link', 'error');
     }
   };
 
@@ -105,8 +119,8 @@ function SnippetView() {
               </div>
             </div>
 
-            {/* Visibility Status */}
-            <div className="mb-6">
+            {/* Visibility & Author Metadata */}
+            <div className="mb-6 flex flex-wrap items-center gap-4">
               <div className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border w-fit ${
                 snippet.isPublic
                   ? isDark ? 'bg-green-900/30 text-green-400 border-green-600/30' : 'bg-green-100 text-green-800 border-green-200'
@@ -124,6 +138,28 @@ function SnippetView() {
                   </>
                 )}
               </div>
+              <span className={`inline-flex items-center gap-1.5 text-xs ${textSecondary}`}>
+                <User size={13} />
+                {getAuthorLabel(snippet.userId)}
+              </span>
+              {snippet.createdAt && (
+                <span className={`inline-flex items-center gap-1.5 text-xs ${textSecondary}`}>
+                  <Calendar size={13} />
+                  {formatShortDate(snippet.createdAt)}
+                </span>
+              )}
+              {snippet.isPublic && (
+                <button
+                  type="button"
+                  onClick={() => copyShareLink(snippet._id)}
+                  className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
+                    isDark ? 'text-orange-400 hover:text-orange-300' : 'text-orange-600 hover:text-orange-700'
+                  }`}
+                >
+                  <Share2 size={13} />
+                  Copy share link
+                </button>
+              )}
             </div>
 
             {/* Description */}

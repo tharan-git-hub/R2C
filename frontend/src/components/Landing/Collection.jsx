@@ -1,12 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Search, Code, ArrowRight, X, Copy, Check, Download } from 'lucide-react';
+import { Search, Code, ArrowRight, X, Copy, Check, Download, Share2, User, Calendar } from 'lucide-react';
 import axios from 'axios';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { downloadSnippetFile, getLanguageColor } from '../../utils/languages.js';
+import { formatShortDate, getAuthorLabel, getShareUrl } from '../../utils/format.js';
+import { SnippetSkeletonGrid } from '../UI/SnippetCardSkeleton.jsx';
 import CodeBlock from '../Snippet/CodeBlock.jsx';
 
 function Collection() {
   const { isDark } = useTheme();
+  const { showToast } = useToast();
   const [tags, setTags] = useState('');
   const [snippets, setSnippets] = useState([]);
   const [error, setError] = useState('');
@@ -89,9 +93,20 @@ function Collection() {
     try {
       await navigator.clipboard.writeText(code);
       setCopySuccess('Copied!');
+      showToast('Code copied to clipboard', 'success');
       setTimeout(() => setCopySuccess(''), 2000);
     } catch {
       setCopySuccess('Failed to copy');
+      showToast('Failed to copy code', 'error');
+    }
+  };
+
+  const copyShareLink = async (snippetId) => {
+    try {
+      await navigator.clipboard.writeText(getShareUrl(snippetId));
+      showToast('Share link copied', 'success');
+    } catch {
+      showToast('Failed to copy share link', 'error');
     }
   };
 
@@ -159,74 +174,103 @@ function Collection() {
       <section className={`py-16 ${isDark ? 'bg-[#0f1626]/30' : 'bg-white/50'} backdrop-blur-sm`}>
         <div className="max-w-6xl mx-auto px-6">
           {isLoading ? (
-            <div className="flex justify-center items-center py-16">
-              <div className="text-center">
-                <div className={`animate-spin w-12 h-12 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" opacity="0.2" />
-                    <path d="M21 12a9 9 0 01-9 9" />
-                  </svg>
-                </div>
-                <p className={`mt-4 text-lg ${textSecondary}`}>Loading snippets...</p>
-              </div>
-            </div>
+            <SnippetSkeletonGrid count={6} isDark={isDark} />
           ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {snippets.length === 0 && !error ? (
                 <p className={`text-center col-span-full ${textSecondary} text-lg`} role="status">
-                  No snippets found. Try searching with different tags!
+                  No snippets found. Try searching with different tags.
                 </p>
               ) : (
                 snippets.map((snippet) => (
                   <div
                     key={snippet._id}
-                    className={`group ${cardBg} rounded-3xl p-8 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 border ${cardBorder} ${
-                      isDark ? 'hover:border-gray-600 hover:bg-gray-800' : 'hover:border-orange-300'
+                    className={`group flex flex-col justify-between ${cardBg} rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 border ${cardBorder} ${
+                      isDark ? 'hover:border-[#2d3c5e]' : 'hover:border-orange-300'
                     } relative backdrop-blur-sm`}
                   >
-                    <div
-                      className={`absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-semibold border ${getBadgeColor(
-                        snippet.language
-                      )}`}
-                    >
-                      {snippet.language}
-                    </div>
-
-                    <div className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-r from-orange-400 to-amber-500 rounded-full mb-6">
-                      <Code className="w-6 h-6 text-white" />
-                    </div>
-
-                    <h3 className={`text-xl font-bold ${textPrimary} mb-3 pr-16`}>{snippet.title}</h3>
-
-                    <div className={`${isDark ? 'bg-[#131b2e]/50' : 'bg-gray-50'} rounded-2xl p-4 mb-4`}>
-                      <p className={`${textSecondary} text-sm line-clamp-3`}>{snippet.description || 'No description'}</p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 mb-6">
-                      {snippet.tags.map((tag, index) => (
+                    <div>
+                      <div className="flex items-start justify-between gap-3 mb-4">
+                        <div className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border ${
+                          isDark
+                            ? 'bg-[#131b2e] border-[#1e2942] text-orange-400'
+                            : 'bg-orange-50 border-orange-200 text-orange-600'
+                        }`}>
+                          <Code className="w-4 h-4" />
+                        </div>
                         <span
-                          key={index}
-                          className={`px-3 py-1 rounded-full text-xs font-medium ${
-                            isDark ? 'bg-orange-900/30 text-orange-300 border border-orange-700/50' : 'bg-orange-100 text-orange-700 border border-orange-200'
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${getBadgeColor(
+                            snippet.language
+                          )}`}
+                        >
+                          {snippet.language}
+                        </span>
+                      </div>
+
+                      <h3 className={`text-lg font-semibold ${textPrimary} mb-2 line-clamp-1`}>{snippet.title}</h3>
+                      <p className={`${textSecondary} text-sm line-clamp-2 mb-4`}>
+                        {snippet.description || 'No description provided'}
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5 mb-4">
+                        {snippet.tags.slice(0, 3).map((tag, index) => (
+                          <span
+                            key={index}
+                            className={`px-2.5 py-0.5 rounded-md text-xs font-medium ${
+                              isDark
+                                ? 'bg-[#131b2e] text-slate-300 border border-[#1e2942]'
+                                : 'bg-gray-100 text-gray-700 border border-gray-200'
+                            }`}
+                          >
+                            #{tag}
+                          </span>
+                        ))}
+                        {snippet.tags.length > 3 && (
+                          <span className={`px-2 py-0.5 text-xs ${textSecondary}`}>
+                            +{snippet.tags.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className={`pt-4 mt-auto border-t ${isDark ? 'border-[#1e2942]/70' : 'border-gray-100'}`}>
+                      <div className={`flex items-center justify-between text-xs mb-3 ${textSecondary}`}>
+                        <span className="inline-flex items-center gap-1.5 truncate">
+                          <User size={12} className="shrink-0" />
+                          <span className="truncate">{getAuthorLabel(snippet.userId)}</span>
+                        </span>
+                        {snippet.createdAt && (
+                          <span className="inline-flex items-center gap-1 shrink-0">
+                            <Calendar size={12} />
+                            {formatShortDate(snippet.createdAt)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => openModal(snippet)}
+                          className="flex-1 text-white font-medium rounded-lg text-sm px-4 py-2 text-center inline-flex items-center justify-center transition-colors bg-orange-600 hover:bg-orange-700"
+                          aria-label={`View details for ${snippet.title}`}
+                        >
+                          View
+                          <ArrowRight className="w-4 h-4 ml-1.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => copyShareLink(snippet._id)}
+                          aria-label={`Copy share link for ${snippet.title}`}
+                          title="Copy share link"
+                          className={`p-2 rounded-lg border transition-colors ${
+                            isDark
+                              ? 'border-[#1e2942] text-slate-300 hover:text-white hover:bg-[#131b2e]'
+                              : 'border-gray-300 text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                           }`}
                         >
-                          #{tag}
-                        </span>
-                      ))}
+                          <Share2 size={16} />
+                        </button>
+                      </div>
                     </div>
-
-                    <button
-                      onClick={() => openModal(snippet)}
-                      className={`text-white font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center transition-all duration-200 ${
-                        isDark
-                          ? 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700'
-                          : 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700'
-                      }`}
-                      aria-label={`View details for ${snippet.title}`}
-                    >
-                      View Details
-                      <ArrowRight className="w-4 h-4 ml-2" />
-                    </button>
                   </div>
                 ))
               )}
@@ -265,11 +309,33 @@ function Collection() {
             </button>
 
             <div className="pr-10 clear-both">
-              <div className="flex items-start justify-between mb-6">
-                <h2 className={`text-3xl font-bold ${textPrimary} flex-1`}>{selectedSnippet.title}</h2>
+              <div className="flex items-start justify-between mb-3">
+                <h2 className={`text-2xl sm:text-3xl font-bold ${textPrimary} flex-1`}>{selectedSnippet.title}</h2>
                 <div className={`ml-4 px-3 py-1 rounded-full text-sm font-semibold border ${getBadgeColor(selectedSnippet.language)}`}>
                   {selectedSnippet.language}
                 </div>
+              </div>
+              <div className={`flex flex-wrap items-center gap-4 text-xs mb-6 ${textSecondary}`}>
+                <span className="inline-flex items-center gap-1.5">
+                  <User size={13} />
+                  {getAuthorLabel(selectedSnippet.userId)}
+                </span>
+                {selectedSnippet.createdAt && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar size={13} />
+                    {formatShortDate(selectedSnippet.createdAt)}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => copyShareLink(selectedSnippet._id)}
+                  className={`inline-flex items-center gap-1.5 font-medium transition-colors ${
+                    isDark ? 'text-orange-400 hover:text-orange-300' : 'text-orange-600 hover:text-orange-700'
+                  }`}
+                >
+                  <Share2 size={13} />
+                  Copy share link
+                </button>
               </div>
 
               <div className={`${isDark ? 'bg-gray-700/50' : 'bg-gray-50'} rounded-2xl p-6 mb-6`}>

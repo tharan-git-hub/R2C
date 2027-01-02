@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { useContext, lazy, Suspense } from 'react';
 import { AuthContext, AuthProvider } from './context/AuthContext.jsx';
+import { ToastProvider } from './context/ToastContext.jsx';
 import { ThemeProvider } from './Theme/ThemeContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import Home from './components/Landing/Home.jsx';
@@ -32,7 +33,8 @@ function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
-        <Router>
+        <ToastProvider>
+          <Router>
           <div className="app">
             <Navbar />
             <Suspense fallback={<PageLoader />}>
@@ -90,7 +92,8 @@ function App() {
               </Routes>
             </Suspense>
           </div>
-        </Router>
+          </Router>
+        </ToastProvider>
       </ThemeProvider>
     </AuthProvider>
   );
