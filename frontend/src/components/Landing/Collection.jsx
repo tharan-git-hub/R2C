@@ -3,15 +3,24 @@ import { Search, Code, ArrowRight, X, Copy, Check, Download, Share2, User, Calen
 import axios from 'axios';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { downloadSnippetFile, getLanguageColor } from '../../utils/languages.js';
+import { downloadSnippetFile, SUPPORTED_LANGUAGES } from '../../utils/languages.js';
 import { formatShortDate, getAuthorLabel, getShareUrl } from '../../utils/format.js';
 import { SnippetSkeletonGrid } from '../UI/SnippetCardSkeleton.jsx';
+import Pagination from '../UI/Pagination.jsx';
 import CodeBlock from '../Snippet/CodeBlock.jsx';
+
+const PAGE_SIZE = 9;
 
 function Collection() {
   const { isDark } = useTheme();
   const { showToast } = useToast();
-  const [tags, setTags] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [languageFilter, setLanguageFilter] = useState('');
+  const [tagsFilter, setTagsFilter] = useState([]);
+  const [sortBy, setSortBy] = useState('newest');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 });
   const [snippets, setSnippets] = useState([]);
   const [error, setError] = useState('');
   const [selectedSnippet, setSelectedSnippet] = useState(null);
@@ -19,410 +28,150 @@ function Collection() {
   const [isLoading, setIsLoading] = useState(false);
   const dialogRef = useRef(null);
 
-  const fetchAllSnippets = useCallback(async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const fetchSnippets = useCallback(async (signal) => {
     setIsLoading(true);
     try {
-      const response = await axios.get('/api/snippets');
-      setSnippets(response.data);
+      const params = { sort: sortBy, page, limit: PAGE_SIZE, meta: 'true' };
+      if (debouncedQuery) params.q = debouncedQuery;
+      if (languageFilter) params.language = languageFilter;
+      if (tagsFilter.length > 0) params.tags = tagsFilter.join(',');
+      const response = await axios.get('/api/snippets', { params, signal });
+      setSnippets(response.data.snippets || []);
+      setPagination(response.data.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 });
       setError('');
     } catch (err) {
+      if (axios.isCancel(err) || err.name === 'CanceledError') return;
       setError(err.response?.data?.message || 'Failed to load snippets');
       setSnippets([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    } finally { setIsLoading(false); }
+  }, [debouncedQuery, languageFilter, tagsFilter, sortBy, page]);
 
-  // Fetch all public snippets on mount
   useEffect(() => {
-    fetchAllSnippets();
-  }, [fetchAllSnippets]);
+    const controller = new AbortController();
+    fetchSnippets(controller.signal);
+    return () => controller.abort();
+  }, [fetchSnippets]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!selectedSnippet) {
-      if (dialog?.open) dialog.close();
-      return;
-    }
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
-    const previousOverflow = document.body.style.overflow;
+    if (!selectedSnippet) { if (dialog?.open) dialog.close(); return; }
+    if (dialog && !dialog.open) dialog.showModal();
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
+    return () => { document.body.style.overflow = prevOverflow; };
   }, [selectedSnippet]);
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    const cleanedTags = tags
-      .trim()
-      .split(',')
-      .map((tag) => tag.trim())
-      .filter((tag) => tag)
-      .join(',');
-    if (!cleanedTags) {
-      await fetchAllSnippets();
-      return;
-    }
-    setIsLoading(true);
-    try {
-      const response = await axios.get(`/api/snippets/search2?tags=${encodeURIComponent(cleanedTags)}`);
-      setSnippets(response.data);
-      setError('');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to search snippets');
-      setSnippets([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const clearFilters = () => { setSearchQuery(''); setDebouncedQuery(''); setLanguageFilter(''); setTagsFilter([]); setSortBy('newest'); setPage(1); };
+  const isTagActive = (tag) => tagsFilter.some((t) => t.toLowerCase() === tag.toLowerCase());
+  const toggleTag = (tag) => { setPage(1); setTagsFilter((prev) => prev.some((t) => t.toLowerCase() === tag.toLowerCase()) ? prev.filter((t) => t.toLowerCase() !== tag.toLowerCase()) : [...prev, tag]); };
+  const hasActiveFilters = Boolean(debouncedQuery || languageFilter || tagsFilter.length > 0 || sortBy !== 'newest');
 
-  const openModal = (snippet) => {
-    setSelectedSnippet(snippet);
-    setCopySuccess('');
-  };
+  const openModal = (snippet) => { setSelectedSnippet(snippet); setCopySuccess(''); };
+  const closeModal = () => { setSelectedSnippet(null); setCopySuccess(''); };
 
-  const closeModal = () => {
-    setSelectedSnippet(null);
-    setCopySuccess('');
-  };
-
-  const copyToClipboard = async (code) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopySuccess('Copied!');
-      showToast('Code copied to clipboard', 'success');
-      setTimeout(() => setCopySuccess(''), 2000);
-    } catch {
-      setCopySuccess('Failed to copy');
-      showToast('Failed to copy code', 'error');
-    }
-  };
-
-  const copyShareLink = async (snippetId) => {
-    try {
-      await navigator.clipboard.writeText(getShareUrl(snippetId));
-      showToast('Share link copied', 'success');
-    } catch {
-      showToast('Failed to copy share link', 'error');
-    }
-  };
-
-  const downloadCode = (snippet) => downloadSnippetFile(snippet);
-
-  const getBadgeColor = (language) => getLanguageColor(language, isDark);
-
-  const bgClass = isDark
-    ? 'min-h-screen transition-all duration-500 bg-gradient-to-br from-[#060913] via-[#0b101f] to-[#121a2e]'
-    : 'min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50';
-  const textPrimary = isDark ? 'text-white' : 'text-gray-800';
-  const textSecondary = isDark ? 'text-slate-400' : 'text-gray-600';
-  const cardBg = isDark ? 'bg-[#0f1626]/80 backdrop-blur-md' : 'bg-white';
-  const cardBorder = isDark ? 'border-[#1e2942]/60' : 'border-orange-100';
+  const copyToClipboard = async (code) => { try { await navigator.clipboard.writeText(code); setCopySuccess('Copied!'); showToast('Code copied', 'success'); setTimeout(() => setCopySuccess(''), 2000); } catch { setCopySuccess('Failed'); showToast('Failed to copy', 'error'); } };
+  const copyShareLink = async (id) => { try { await navigator.clipboard.writeText(getShareUrl(id)); showToast('Share link copied', 'success'); } catch { showToast('Failed to copy link', 'error'); } };
+  const downloadCode = (s) => downloadSnippetFile(s);
 
   return (
-    <div className={bgClass}>
-      {/* Header */}
-      <header className="py-16">
-        <div className="max-w-6xl mx-auto px-6 text-center">
-          <h1 className={`text-5xl font-bold ${textPrimary} mb-8 leading-tight`}>
-            Explore the{' '}
-            <span className="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 bg-clip-text text-transparent">
-              Public Snippet Collection
-            </span>
-          </h1>
-
-          {/* Search Form */}
-          <form onSubmit={handleSearch} className="max-w-xl mx-auto flex justify-center">
-            <div className={`relative w-full ${cardBg} rounded-full border ${cardBorder} shadow-lg backdrop-blur-sm`}>
-              <input
-                type="text"
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
-                placeholder="Enter tags (comma-separated)"
-                className={`w-full pl-6 pr-12 py-4 ${textPrimary} bg-transparent rounded-full focus:outline-none ${
-                  isDark ? 'placeholder-slate-400' : 'placeholder-gray-500'
-                }`}
-                aria-label="Search snippets by tags"
-              />
-              <button
-                type="submit"
-                aria-label="Search snippets"
-                className={`absolute right-4 top-1/2 transform -translate-y-1/2 ${
-                  isDark ? 'text-orange-400 hover:text-orange-300' : 'text-orange-600 hover:text-orange-700'
-                } transition-colors`}
-              >
-                <Search className="w-5 h-5" />
-              </button>
+    <div className="min-h-screen bg-neutral-50 dark:bg-bg-primary text-neutral-900 dark:text-white">
+      <header className="py-12 lg:py-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h1 className="text-h1 mb-6">Explore the <span className="bg-gradient-to-r from-[#FF5F1F] to-[#FF854D] bg-clip-text text-transparent">Public Collection</span></h1>
+          <form onSubmit={(e) => { e.preventDefault(); setDebouncedQuery(searchQuery.trim()); setPage(1); }} className="max-w-3xl mx-auto">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400 dark:text-neutral-500" />
+                <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search by title, code, description, or tag..." className="input pl-10" aria-label="Search public snippets" />
+              </div>
+              <select value={languageFilter} onChange={(e) => { setLanguageFilter(e.target.value); setPage(1); }} aria-label="Filter by language" className="input w-full sm:w-48"><option value="">All Languages</option>{SUPPORTED_LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}</select>
+              <select value={sortBy} onChange={(e) => { setSortBy(e.target.value); setPage(1); }} aria-label="Sort" className="input w-full sm:w-40"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="relevance">Best Match</option><option value="title_asc">Title A–Z</option><option value="title_desc">Title Z–A</option></select>
+              {hasActiveFilters && <button type="button" onClick={clearFilters} className="btn btn-ghost btn-sm hidden sm:inline-flex"><X size={14} /><span>Clear</span></button>}
             </div>
           </form>
-
-          {error && (
-            <p
-              className={`text-red-500 mt-4 font-medium ${isDark ? 'bg-red-900/20' : 'bg-red-100'} px-4 py-2 rounded-full inline-block`}
-              role="alert"
-            >
-              {error}
-            </p>
-          )}
+          {tagsFilter.length > 0 && <div className="mt-4 flex flex-wrap justify-center gap-2">{tagsFilter.map((t) => (<button key={t} onClick={() => toggleTag(t)} className="badge badge-primary gap-1">#{t}<X size={10} /></button>))}</div>}
+          {error && <p className="mt-4 text-sm font-medium text-red-600 dark:text-red-400" role="alert">{error}</p>}
         </div>
       </header>
 
-      {/* Snippets Section */}
-      <section className={`py-16 ${isDark ? 'bg-[#0f1626]/30' : 'bg-white/50'} backdrop-blur-sm`}>
-        <div className="max-w-6xl mx-auto px-6">
-          {isLoading ? (
-            <SnippetSkeletonGrid count={6} isDark={isDark} />
-          ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <section className="py-12 bg-neutral-50/50 dark:bg-bg-secondary/30">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          {isLoading ? <SnippetSkeletonGrid count={6} isDark={isDark} /> : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {snippets.length === 0 && !error ? (
-                <p className={`text-center col-span-full ${textSecondary} text-lg`} role="status">
-                  No snippets found. Try searching with different tags.
-                </p>
+                <p className="col-span-full text-center text-body text-neutral-500 dark:text-neutral-400 py-12">No snippets found. Try different search terms.</p>
               ) : (
                 snippets.map((snippet) => (
-                  <div
-                    key={snippet._id}
-                    className={`group flex flex-col justify-between ${cardBg} rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 border ${cardBorder} ${
-                      isDark ? 'hover:border-[#2d3c5e]' : 'hover:border-orange-300'
-                    } relative backdrop-blur-sm`}
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3 mb-4">
-                        <div className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border ${
-                          isDark
-                            ? 'bg-[#131b2e] border-[#1e2942] text-orange-400'
-                            : 'bg-orange-50 border-orange-200 text-orange-600'
-                        }`}>
-                          <Code className="w-4 h-4" />
-                        </div>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${getBadgeColor(
-                            snippet.language
-                          )}`}
-                        >
-                          {snippet.language}
-                        </span>
-                      </div>
-
-                      <h3 className={`text-lg font-semibold ${textPrimary} mb-2 line-clamp-1`}>{snippet.title}</h3>
-                      <p className={`${textSecondary} text-sm line-clamp-2 mb-4`}>
-                        {snippet.description || 'No description provided'}
-                      </p>
-
-                      <div className="flex flex-wrap gap-1.5 mb-4">
-                        {snippet.tags.slice(0, 3).map((tag, index) => (
-                          <span
-                            key={index}
-                            className={`px-2.5 py-0.5 rounded-md text-xs font-medium ${
-                              isDark
-                                ? 'bg-[#131b2e] text-slate-300 border border-[#1e2942]'
-                                : 'bg-gray-100 text-gray-700 border border-gray-200'
-                            }`}
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                        {snippet.tags.length > 3 && (
-                          <span className={`px-2 py-0.5 text-xs ${textSecondary}`}>
-                            +{snippet.tags.length - 3}
-                          </span>
-                        )}
-                      </div>
+                  <article key={snippet._id} className="card group flex flex-col h-full">
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="p-2 rounded-lg bg-neutral-100 dark:bg-neutral-900"><Code size={16} className="text-neutral-600 dark:text-neutral-400" /></div>
+                      <span className="badge badge-primary text-xs">{snippet.language}</span>
                     </div>
-
-                    <div className={`pt-4 mt-auto border-t ${isDark ? 'border-[#1e2942]/70' : 'border-gray-100'}`}>
-                      <div className={`flex items-center justify-between text-xs mb-3 ${textSecondary}`}>
-                        <span className="inline-flex items-center gap-1.5 truncate">
-                          <User size={12} className="shrink-0" />
-                          <span className="truncate">{getAuthorLabel(snippet.userId)}</span>
-                        </span>
-                        {snippet.createdAt && (
-                          <span className="inline-flex items-center gap-1 shrink-0">
-                            <Calendar size={12} />
-                            {formatShortDate(snippet.createdAt)}
-                          </span>
-                        )}
+                    <h3 className="text-h4 mb-2 line-clamp-1 group-hover:text-[#FF5F1F] transition-colors">{snippet.title}</h3>
+                    <p className="text-body-sm text-neutral-600 dark:text-neutral-400 line-clamp-2 mb-3 flex-1">{snippet.description || 'No description'}</p>
+                    <div className="flex flex-wrap gap-1.5 mb-4">
+                      {snippet.tags.slice(0, 3).map((tag) => (<button key={tag} onClick={() => toggleTag(tag)} className={`badge badge-outline text-xs transition-colors ${isTagActive(tag) ? 'badge-primary' : ''}`}>#{tag}</button>))}
+                      {snippet.tags.length > 3 && <span className="badge badge-secondary text-xs">+{snippet.tags.length - 3}</span>}
+                    </div>
+                    <div className="pt-3 mt-auto border-t border-neutral-200 dark:border-border-primary">
+                      <div className="flex items-center justify-between text-caption text-neutral-500 dark:text-neutral-400 mb-3">
+                        <span className="flex items-center gap-1.5 truncate"><User size={11} /><span className="truncate">{getAuthorLabel(snippet.userId)}</span></span>
+                        {snippet.createdAt && <span className="flex items-center gap-1 shrink-0"><Calendar size={11} />{formatShortDate(snippet.createdAt)}</span>}
                       </div>
-
                       <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => openModal(snippet)}
-                          className="flex-1 text-white font-medium rounded-lg text-sm px-4 py-2 text-center inline-flex items-center justify-center transition-colors bg-orange-600 hover:bg-orange-700"
-                          aria-label={`View details for ${snippet.title}`}
-                        >
-                          View
-                          <ArrowRight className="w-4 h-4 ml-1.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => copyShareLink(snippet._id)}
-                          aria-label={`Copy share link for ${snippet.title}`}
-                          title="Copy share link"
-                          className={`p-2 rounded-lg border transition-colors ${
-                            isDark
-                              ? 'border-[#1e2942] text-slate-300 hover:text-white hover:bg-[#131b2e]'
-                              : 'border-gray-300 text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                          }`}
-                        >
-                          <Share2 size={16} />
-                        </button>
+                        <button onClick={() => openModal(snippet)} className="btn btn-primary flex-1 text-sm" aria-label={`View ${snippet.title}`}>View<ArrowRight className="w-3.5 h-3.5 ml-1" /></button>
+                        <button onClick={() => copyShareLink(snippet._id)} className="btn btn-ghost p-2" aria-label={`Share ${snippet.title}`} title="Copy link"><Share2 size={15} /></button>
                       </div>
                     </div>
-                  </div>
+                  </article>
                 ))
               )}
             </div>
           )}
+          {!isLoading && !error && <Pagination page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} onPageChange={setPage} />}
         </div>
       </section>
 
-      {/* Enhanced Modal for Snippet Details */}
       {selectedSnippet && (
-        <dialog
-          ref={dialogRef}
-          onCancel={(e) => {
-            e.preventDefault();
-            closeModal();
-          }}
-          className="fixed inset-0 z-50 m-0 flex h-screen w-screen max-h-none max-w-none items-center justify-center bg-transparent p-0 backdrop:bg-black/50 backdrop:backdrop-blur-sm"
-        >
-          <button
-            type="button"
-            aria-label="Close modal"
-            onClick={closeModal}
-            className="fixed inset-0 h-full w-full cursor-default bg-black/50 backdrop-blur-sm"
-          />
-          <div
-            className={`relative z-10 ${cardBg} rounded-3xl p-6 sm:p-8 max-w-5xl w-full mx-4 max-h-[90vh] overflow-y-auto shadow-2xl border ${cardBorder} backdrop-blur-sm`}
-          >
-            <button
-              onClick={closeModal}
-              aria-label="Close modal"
-              className={`absolute top-4 right-4 p-2 rounded-full transition-all duration-300 z-10 ${
-                isDark ? 'text-gray-300 hover:text-orange-400 hover:bg-gray-800' : 'text-gray-600 hover:text-orange-500 hover:bg-gray-100'
-              }`}
-            >
-              <X size={20} />
-            </button>
-
-            <div className="pr-10 clear-both">
-              <div className="flex items-start justify-between mb-3">
-                <h2 className={`text-2xl sm:text-3xl font-bold ${textPrimary} flex-1`}>{selectedSnippet.title}</h2>
-                <div className={`ml-4 px-3 py-1 rounded-full text-sm font-semibold border ${getBadgeColor(selectedSnippet.language)}`}>
-                  {selectedSnippet.language}
-                </div>
+        <dialog ref={dialogRef} onCancel={(e) => { e.preventDefault(); closeModal(); }} className="fixed inset-0 z-50 m-0 flex h-screen w-screen items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="card rounded-2xl p-6 sm:p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-slide-in-up">
+            <button onClick={closeModal} className="absolute top-4 right-4 p-1.5 rounded-lg transition-colors text-neutral-500 hover:text-[#FF5F1F] dark:text-neutral-400 dark:hover:text-[#FF854D] bg-transparent hover:bg-neutral-100 dark:hover:bg-neutral-900" aria-label="Close"><X size={18} /></button>
+            <div className="pr-8">
+              <div className="flex items-start justify-between mb-5">
+                <h2 className="text-h1 flex-1 pr-4">{selectedSnippet.title}</h2>
+                <span className="badge badge-primary ml-3">{selectedSnippet.language}</span>
               </div>
-              <div className={`flex flex-wrap items-center gap-4 text-xs mb-6 ${textSecondary}`}>
-                <span className="inline-flex items-center gap-1.5">
-                  <User size={13} />
-                  {getAuthorLabel(selectedSnippet.userId)}
+              <div className="mb-5 flex flex-wrap items-center gap-3 text-caption text-neutral-500 dark:text-neutral-400">
+                <span className={`badge badge-success flex items-center gap-1 ${selectedSnippet.isPublic ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-600/30' : 'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700'}`}>
+                  {selectedSnippet.isPublic ? <> <Globe size={11} className="mr-1" />Public </> : <> <Lock size={11} className="mr-1" />Private </>}
                 </span>
-                {selectedSnippet.createdAt && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar size={13} />
-                    {formatShortDate(selectedSnippet.createdAt)}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => copyShareLink(selectedSnippet._id)}
-                  className={`inline-flex items-center gap-1.5 font-medium transition-colors ${
-                    isDark ? 'text-orange-400 hover:text-orange-300' : 'text-orange-600 hover:text-orange-700'
-                  }`}
-                >
-                  <Share2 size={13} />
-                  Copy share link
-                </button>
+                <span className="flex items-center gap-1.5"><User size={12} />{getAuthorLabel(selectedSnippet.userId)}</span>
+                {selectedSnippet.createdAt && <span className="flex items-center gap-1.5"><Calendar size={12} />{formatShortDate(selectedSnippet.createdAt)}</span>}
+                {selectedSnippet.isPublic && <button onClick={() => copyShareLink(selectedSnippet._id)} className="btn btn-ghost btn-sm text-caption"><Share2 size={12} />Copy link</button>}
               </div>
-
-              <div className={`${isDark ? 'bg-gray-700/50' : 'bg-gray-50'} rounded-2xl p-6 mb-6`}>
-                <h3 className={`text-lg font-semibold ${textPrimary} mb-3`}>Description</h3>
-                <p className={`${textSecondary} leading-relaxed`}>{selectedSnippet.description || 'No description'}</p>
-              </div>
-
-              <div className={`${isDark ? 'bg-[#131b2e]/50' : 'bg-orange-50'} rounded-2xl p-6 mb-6`}>
-                <h3 className={`text-lg font-semibold ${textPrimary} mb-3`}>Tags</h3>
-                <div className="flex flex-wrap gap-2">
-                  {selectedSnippet.tags.map((tag, index) => (
-                    <span
-                      key={index}
-                      className={`px-3 py-1 rounded-full text-sm font-medium ${
-                        isDark ? 'bg-[#1e2942]/60 text-orange-300 border border-[#1e2942]/60' : 'bg-orange-200 text-orange-800 border border-orange-300'
-                      }`}
-                    >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Enhanced Code Section */}
+              {selectedSnippet.description && <div className="bg-neutral-100 dark:bg-neutral-900/30 rounded-xl p-5 mb-5"><h3 className="text-h4 mb-2">Description</h3><p className="text-body text-neutral-600 dark:text-neutral-400 leading-relaxed">{selectedSnippet.description}</p></div>}
+              {selectedSnippet.tags.length > 0 && <div className="bg-[#FF5F1F]/10 dark:bg-[#FF5F1F]/10 rounded-xl p-5 mb-5"><h3 className="text-h4 mb-3">Tags</h3><div className="flex flex-wrap gap-2">{selectedSnippet.tags.map((t, i) => (<span key={i} className="badge badge-primary">#{t}</span>))}</div></div>}
               <div className="relative">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className={`text-lg font-semibold ${textPrimary} flex items-center gap-2`}>
-                    <Code className="w-5 h-5" />
-                    Code Preview
-                  </h3>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-h4 flex items-center gap-2"><Code size={16} />Code</h3>
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => copyToClipboard(selectedSnippet.code)}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                        copySuccess === 'Copied!' 
-                          ? 'bg-green-500 text-white' 
-                          : isDark 
-                            ? 'text-gray-300 hover:text-white hover:bg-gray-700 border border-gray-600' 
-                            : 'text-gray-600 hover:text-gray-800 hover:bg-gray-100 border border-gray-300'
-                      }`}
-                      aria-label={copySuccess === 'Copied!' ? 'Code copied' : 'Copy code'}
-                    >
-                      {copySuccess === 'Copied!' ? (
-                        <>
-                          <Check size={16} />
-                          Copied!
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={16} />
-                          Copy
-                        </>
-                      )}
-                    </button>
-                    <button
-                      onClick={() => downloadCode(selectedSnippet)}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                        isDark 
-                          ? 'text-gray-300 hover:text-white hover:bg-gray-700 border border-gray-600'
-                          : 'text-gray-600 hover:text-gray-800 hover:bg-gray-100 border border-gray-300'
-                      }`}
-                      aria-label="Download code"
-                    >
-                      <Download size={16} />
-                      Download
-                    </button>
+                    <button onClick={() => copyToClipboard(selectedSnippet.code)} className={`btn btn-secondary btn-sm ${copySuccess === 'Copied!' ? 'bg-green-500 text-white border-green-500' : ''}`} aria-label={copySuccess === 'Copied!' ? 'Copied' : 'Copy code'}>{copySuccess === 'Copied!' ? <> <Check size={14} /> Copied </> : <> <Copy size={14} /> Copy </>}</button>
+                    <button onClick={() => downloadCode(selectedSnippet)} className="btn btn-secondary btn-sm" aria-label="Download"><Download size={14} /> Download</button>
                   </div>
                 </div>
-
-                {/* Enhanced Syntax Highlighter */}
-                <CodeBlock
-                  code={selectedSnippet.code}
-                  language={selectedSnippet.language}
-                  isDark={isDark}
-                />
-
-                {/* Code metrics */}
-                <div className={`mt-4 flex items-center gap-4 text-sm ${textSecondary}`}>
-                  <span className="flex items-center gap-1">
-                    Lines: {selectedSnippet.code.split('\n').length}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    Characters: {selectedSnippet.code.length}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    Size: {(new Blob([selectedSnippet.code]).size / 1024).toFixed(1)} KB
-                  </span>
+                <CodeBlock code={selectedSnippet.code} language={selectedSnippet.language} isDark={isDark} />
+                <div className="mt-3 flex items-center gap-4 text-caption text-neutral-500 dark:text-neutral-400 font-mono">
+                  <span>Lines: {selectedSnippet.code.split('\n').length}</span>
+                  <span>Chars: {selectedSnippet.code.length}</span>
+                  <span>Size: {(new Blob([selectedSnippet.code]).size / 1024).toFixed(1)} KB</span>
                 </div>
               </div>
             </div>

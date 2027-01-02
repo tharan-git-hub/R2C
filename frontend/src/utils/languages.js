@@ -1,3 +1,21 @@
+export const SUPPORTED_LANGUAGES = [
+  'JavaScript',
+  'Python',
+  'Java',
+  'TypeScript',
+  'C++',
+  'C#',
+  'PHP',
+  'Ruby',
+  'Go',
+  'Rust',
+  'Swift',
+  'Kotlin',
+  'HTML',
+  'CSS',
+  'SQL',
+];
+
 const FILE_EXTENSIONS = {
   javascript: 'js',
   js: 'js',

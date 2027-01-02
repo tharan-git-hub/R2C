@@ -1,360 +1,142 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { 
-  Code2, 
-  Save, 
-  Edit3, 
-  Plus, 
-  Tag, 
-  FileText, 
-  Globe, 
-  Lock, 
-  AlertCircle, 
-  ArrowLeft, 
-  Loader2 
-} from 'lucide-react';
+import { Code2, Save, Edit3, Plus, Tag, FileText, Globe, Lock, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { useTheme } from '../../Theme/ThemeContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { getLanguageColor as getSharedLanguageColor } from '../../utils/languages.js';
+import { SUPPORTED_LANGUAGES } from '../../utils/languages.js';
 
 const CodeEditor = lazy(() => import('./CodeEditor.jsx'));
 
 function SnippetForm() {
   const { isDark } = useTheme();
   const { showToast } = useToast();
-  const { id } = useParams(); // Snippet ID for edit, undefined for create
+  const { id } = useParams();
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    title: '',
-    code: '',
-    language: 'JavaScript',
-    tags: '',
-    description: '',
-    isPublic: false,
-  });
+  const [form, setForm] = useState({ title: '', code: '', language: 'JavaScript', tags: '', description: '', isPublic: false });
   const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [isFetching, setIsFetching] = useState(!!id);
-
-  const languages = [
-    'JavaScript', 'Python', 'Java', 'TypeScript', 'C++', 'C#', 'PHP', 
-    'Ruby', 'Go', 'Rust', 'Swift', 'Kotlin', 'HTML', 'CSS', 'SQL'
-  ];
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(!!id);
 
   useEffect(() => {
     if (id) {
-      const fetchSnippet = async () => {
-        setIsFetching(true);
+      const f = async () => {
+        setFetching(true);
         setError('');
         try {
-          const response = await axios.get(`/api/snippets/${id}`);
-          setFormData({
-            title: response.data.title,
-            code: response.data.code,
-            language: response.data.language,
-            tags: response.data.tags.join(', '),
-            description: response.data.description || '',
-            isPublic: response.data.isPublic,
-          });
-        } catch (err) {
-          setError(err.response?.data?.message || 'Failed to load snippet');
+          const res = await axios.get(`/api/snippets/${id}`);
+          setForm({ title: res.data.title, code: res.data.code, language: res.data.language, tags: res.data.tags.join(', '), description: res.data.description || '', isPublic: res.data.isPublic });
+        } catch (e) {
+          setError(e.response?.data?.message || 'Load failed');
         } finally {
-          setIsFetching(false);
+          setFetching(false);
         }
       };
-      fetchSnippet();
+      f();
     }
   }, [id]);
 
-  const handleChange = (e) => {
+  const change = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
+    setForm(p => ({ ...p, [name]: type === 'checkbox' ? checked : value }));
   };
 
-  const handleSubmit = async (e) => {
+  const trackBg = form.isPublic ? '#FF5F1F' : isDark ? '#52525b' : '#d4d4d4';
+  const thumbTransform = form.isPublic ? 'translateX(20px)' : 'translateX(0)';
+  const thumbIcon = form.isPublic ? <Globe size={10} className="text-[#FF5F1F]" /> : <Lock size={10} className="text-neutral-500" />;
+  const thumbLabel = form.isPublic ? 'Public' : 'Private';
+
+  const submit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
+    setLoading(true);
     setError('');
-
-    const data = {
-      title: formData.title.trim(),
-      code: formData.code.trim(),
-      language: formData.language,
-      tags: formData.tags.split(',').map((tag) => tag.trim()).filter((tag) => tag.length > 0),
-      description: formData.description.trim(),
-      isPublic: formData.isPublic,
-    };
-
+    const data = { title: form.title.trim(), code: form.code.trim(), language: form.language, tags: form.tags.split(',').map(t => t.trim()).filter(Boolean), description: form.description.trim(), isPublic: form.isPublic };
     try {
       if (id) {
         await axios.put(`/api/snippets/${id}`, data);
-        showToast('Snippet updated', 'success');
+        showToast('Updated', 'success');
       } else {
         await axios.post('/api/snippets', data);
-        showToast('Snippet created', 'success');
+        showToast('Created', 'success');
       }
       navigate('/mysnippet', { state: { fromEdit: true } });
-    } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to save snippet';
-      setError(msg);
-      showToast(msg, 'error');
+    } catch (e) {
+      setError(e.response?.data?.message || 'Save failed');
+      showToast(e.response?.data?.message || 'Save failed', 'error');
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
-  const getLanguageColor = (lang) => getSharedLanguageColor(lang, isDark);
-
   return (
-    <div className={`min-h-screen flex items-center justify-center px-4 py-8 transition-colors duration-500 animate-fade-in-up ${
-      isDark ? 'bg-gradient-to-br from-[#060913] via-[#0b101f] to-[#121a2e]' : 'bg-gradient-to-br from-gray-50 via-orange-50 to-amber-100'
-    }`}>
-      <div className={`w-full max-w-2xl p-8 rounded-2xl shadow-2xl transition-all duration-500 animate-slide-in-up ${
-        isDark ? 'bg-[#0f1626]/80 border border-[#1e2942]/60 backdrop-blur-lg' : 'bg-white/90 border border-gray-200 backdrop-blur-lg'
-      }`}>
-        {/* Back Button */}
-        <button
-          onClick={() => navigate('/mysnippet')}
-          className={`flex items-center space-x-2 mb-6 px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 ${
-            isDark ? 'text-gray-300 hover:text-white hover:bg-gray-800 border border-gray-600' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-300'
-          }`}
-        >
-          <ArrowLeft size={18} />
-          <span>Back to My Snippets</span>
-        </button>
+    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-neutral-50 dark:bg-bg-primary">
+      <div className="card w-full max-w-2xl p-6 lg:p-8 animate-fade-in-up">
+        <button onClick={() => navigate('/mysnippet')} className="btn btn-ghost mb-5"><ArrowLeft size={16} /><span className="ml-1">Back</span></button>
 
-        {/* Header */}
-        <div className="text-center mb-8 animate-pulse-short">
-          <div className={`inline-flex p-3 rounded-xl mb-4 ${
-            id ? isDark ? 'bg-gradient-to-r from-blue-500 to-cyan-500' : 'bg-gradient-to-r from-blue-600 to-cyan-600'
-               : isDark ? 'bg-gradient-to-r from-orange-500 to-amber-500' : 'bg-gradient-to-r from-orange-600 to-amber-600'
-          } transition-transform duration-300 hover:scale-110`}>
-            {id ? <Edit3 size={32} className="text-white" /> : <Plus size={32} className="text-white" />}
-          </div>
-          <h2 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-            {id ? 'Edit Snippet' : 'Create New Snippet'}
-          </h2>
-          <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'} transition-colors duration-300`}>
-            {id ? 'Update your code masterpiece' : 'Craft your next code masterpiece'}
-          </p>
+        <div className="text-center mb-6 animate-pulse-soft">
+          <div className="inline-flex p-2.5 rounded-lg mb-3 bg-gradient-to-r from-[#FF5F1F] to-[#FF854D] transition-transform hover:scale-105">{id ? <Edit3 size={26} className="text-white" /> : <Plus size={26} className="text-white" />}</div>
+          <h1 className="text-h1 mb-1">{id ? 'Edit Snippet' : 'New Snippet'}</h1>
+          <p className="text-body text-neutral-600 dark:text-neutral-400">{id ? 'Update your snippet' : 'Create a new code snippet'}</p>
         </div>
 
-        {isFetching ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="text-center">
-              <Loader2 size={48} className={`animate-spin mb-4 ${isDark ? 'text-orange-400' : 'text-orange-500'}`} />
-              <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'} transition-colors duration-300`}>Loading snippet...</p>
-            </div>
-          </div>
+        {fetching ? (
+          <div className="flex items-center justify-center py-12"><div className="text-center"><Loader2 size={40} className="animate-spin mb-2 text-[#FF5F1F]" /><p className="text-body-sm text-neutral-500 dark:text-neutral-400">Loading...</p></div></div>
         ) : (
           <>
-            {/* Error Message */}
-            {error && (
-              <div className={`p-4 rounded-lg mb-6 flex items-center space-x-2 animate-fade-in ${
-                isDark ? 'bg-red-900/20 border border-red-700 text-red-400' : 'bg-red-50 border border-red-200 text-red-700'
-              }`}>
-                <AlertCircle size={18} />
-                <span className="text-sm">{error}</span>
-              </div>
-            )}
+            {error && <div className="p-3 rounded-lg mb-5 flex items-center gap-2 animate-fade-in bg-red-50 border border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-400"><AlertCircle size={16} /><span className="text-sm">{error}</span></div>}
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Title */}
-              <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-                <label className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} transition-colors duration-300`}>
-                  <FileText size={16} className="inline mr-2" />Title *
-                </label>
-                <div className="relative">
-                  <div className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${isDark ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>
-                    <FileText size={18} />
-                  </div>
-                  <input
-                    type="text"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleChange}
-                    maxLength={100}
-                    placeholder="Give your snippet a catchy title..."
-                    required
-                    className={`w-full pl-10 pr-4 py-3 rounded-lg border transition-all duration-300 ${
-                      isDark ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400 focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-orange-500'
-                    }`}
-                  />
-                </div>
+            <form onSubmit={submit} className="space-y-5">
+              <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.05s' }}>
+                <label className="label"><FileText size={14} className="mr-1.5" />Title *</label>
+                <div className="relative"><div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400"><FileText size={16} /></div><input type="text" name="title" value={form.title} onChange={change} maxLength={100} placeholder="Snippet title..." required className="input pl-10" /></div>
               </div>
 
-              {/* Language & Visibility Row */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-                {/* Language */}
-                <div className="md:col-span-2 space-y-2">
-                  <label className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} transition-colors duration-300`}>
-                    <Code2 size={16} className="inline mr-2" />Programming Language *
-                  </label>
-                  <div className="relative">
-                    <div className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${isDark ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>
-                      <Code2 size={18} />
-                    </div>
-                    <select
-                      name="language"
-                      value={formData.language}
-                      onChange={handleChange}
-                      className={`w-full pl-10 pr-4 py-3 rounded-lg border transition-all duration-300 ${
-                        isDark ? 'bg-gray-800 border-gray-600 text-white focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 focus:border-orange-500'
-                      }`}
-                    >
-                      {languages.map((lang) => (
-                        <option key={lang} value={lang}>{lang}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="mt-2">
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getLanguageColor(formData.language)} transition-colors duration-300`}>
-                      <Code2 size={12} className="mr-1" />{formData.language}
-                    </span>
-                  </div>
+              <div className="grid gap-4 md:grid-cols-3 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+                <div className="md:col-span-2 space-y-1.5">
+                  <label className="label"><Code2 size={14} className="mr-1.5" />Language *</label>
+                  <div className="relative"><div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400"><Code2 size={16} /></div><select name="language" value={form.language} onChange={change} className="input pl-10">{SUPPORTED_LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}</select></div>
+                  <span className="badge badge-primary text-xs"><Code2 size={10} className="mr-1" />{form.language}</span>
                 </div>
-
-                {/* Visibility Toggle */}
-                <div className="space-y-2">
-                  <label className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} transition-colors duration-300`}>Visibility</label>
-                  <div className={`p-3 rounded-lg border transition-all duration-300 ${isDark ? 'bg-gray-800 border-gray-600' : 'bg-gray-50 border-gray-300'}`}>
-                    <label className="flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        name="isPublic"
-                        checked={formData.isPublic}
-                        onChange={handleChange}
-                        className="sr-only"
-                      />
-                      <div className={`relative w-11 h-6 transition-colors duration-300 rounded-full ${formData.isPublic ? 'bg-gradient-to-r from-green-500 to-emerald-500' : isDark ? 'bg-gray-600' : 'bg-gray-400'}`}>
-                        <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform duration-300 transform ${formData.isPublic ? 'translate-x-5' : 'translate-x-0'} flex items-center justify-center`}>
-                          {formData.isPublic ? <Globe size={12} className="text-green-600" /> : <Lock size={12} className="text-gray-600" />}
+                <div className="space-y-1.5">
+                  <div>
+                    <label className="label">Visibility</label>
+                    <div className="p-3 rounded-lg border border-neutral-200 bg-neutral-50 dark:border-border-primary dark:bg-neutral-900/30">
+                      <label className="flex items-center cursor-pointer">
+                        <input type="checkbox" name="isPublic" checked={form.isPublic} onChange={change} className="sr-only" />
+                        <div className="relative w-10 h-5 rounded-full transition-colors" style={{ backgroundColor: trackBg }}>
+                          <div className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform flex items-center justify-center" style={{ transform: thumbTransform }}>
+                            {thumbIcon}
+                          </div>
                         </div>
-                      </div>
-                      <span className={`ml-3 text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} transition-colors duration-300`}>{formData.isPublic ? 'Public' : 'Private'}</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tags */}
-              <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
-                <label className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} transition-colors duration-300`}>
-                  <Tag size={16} className="inline mr-2" />Tags (comma-separated)
-                </label>
-                <div className="relative">
-                  <div className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${isDark ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>
-                    <Tag size={18} />
-                  </div>
-                  <input
-                    type="text"
-                    name="tags"
-                    value={formData.tags}
-                    onChange={handleChange}
-                    placeholder="e.g., algorithm, sorting, array, utility"
-                    className={`w-full pl-10 pr-4 py-3 rounded-lg border transition-all duration-300 ${
-                      isDark ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400 focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-orange-500'
-                    }`}
-                  />
-                </div>
-              </div>
-
-              {/* Description */}
-              <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
-                <label className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} transition-colors duration-300`}>
-                  <FileText size={16} className="inline mr-2" />Description
-                </label>
-                <div className="relative">
-                  <div className={`absolute top-3 left-0 pl-3 flex items-start pointer-events-none ${isDark ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>
-                    <FileText size={18} />
-                  </div>
-                  <textarea
-                    name="description"
-                    value={formData.description}
-                    onChange={handleChange}
-                    maxLength={500}
-                    placeholder="Describe what your snippet does and how to use it..."
-                    rows={3}
-                    className={`w-full pl-10 pr-4 py-3 rounded-lg border transition-all duration-300 resize-none ${
-                      isDark ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400 focus:border-orange-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-orange-500'
-                    }`}
-                  />
-                </div>
-                <p className={`text-xs text-right ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                  {formData.description.length}/500 characters
-                </p>
-              </div>
-
-              {/* Code Editor (CodeMirror 6) */}
-              <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.5s' }}>
-                <div className="flex items-center justify-between">
-                  <label className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} transition-colors duration-300`}>
-                    <Code2 size={16} className="inline mr-2" />Code *
-                  </label>
-                  <span className={`text-xs font-mono ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
-                    {formData.code ? formData.code.split('\n').length : 0} lines
-                  </span>
-                </div>
-                <Suspense
-                  fallback={
-                    <div
-                      className={`flex h-[340px] items-center justify-center rounded-xl border text-sm ${
-                        isDark
-                          ? 'border-[#1e2942] bg-[#0b101f] text-slate-400'
-                          : 'border-gray-300 bg-gray-50 text-gray-500'
-                      }`}
-                    >
-                      <Loader2 size={18} className="mr-2 animate-spin" />
-                      Loading editor...
+                        <span className="ml-3 text-sm font-medium text-neutral-700 dark:text-neutral-300">{thumbLabel}</span>
+                      </label>
                     </div>
-                  }
-                >
-                  <CodeEditor
-                    value={formData.code}
-                    onChange={(nextValue) =>
-                      setFormData((prev) => ({ ...prev, code: nextValue }))
-                    }
-                    language={formData.language}
-                    isDark={isDark}
-                    placeholder="// Write or paste your code here..."
-                  />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
+                <label className="label"><Tag size={14} className="mr-1.5" />Tags</label>
+                <div className="relative"><div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400"><Tag size={16} /></div><input type="text" name="tags" value={form.tags} onChange={change} placeholder="algorithm, sorting, utility..." className="input pl-10" /></div>
+              </div>
+
+              <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+                <label className="label"><FileText size={14} className="mr-1.5" />Description</label>
+                <div className="relative"><div className="absolute top-3 left-0 pl-3 flex items-start pointer-events-none text-neutral-400"><FileText size={16} /></div><textarea name="description" value={form.description} onChange={change} maxLength={500} placeholder="What does this snippet do?" rows={3} className="input pl-10 resize-none" /></div>
+                <p className="text-caption text-right text-neutral-500 dark:text-neutral-400">{form.description.length}/500</p>
+              </div>
+
+              <div className="space-y-1.5 animate-fade-in-up" style={{ animationDelay: '0.25s' }}>
+                <div className="flex items-center justify-between"><label className="label mb-0"><Code2 size={14} className="mr-1.5" />Code *</label><span className="text-caption font-mono text-neutral-500 dark:text-neutral-400">{form.code ? form.code.split('\n').length : 0} lines</span></div>
+                <Suspense fallback={<div className="flex h-[340px] items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-border-primary dark:bg-neutral-900 dark:text-neutral-400"><Loader2 size={18} className="mr-2 animate-spin" />Loading editor...</div>}>
+                  <CodeEditor value={form.code} onChange={v => setForm(p => ({ ...p, code: v }))} language={form.language} isDark={isDark} placeholder="// Write your code here..." />
                 </Suspense>
               </div>
 
-              {/* Submit Buttons */}
-              <div className="flex justify-end space-x-4 pt-6 animate-fade-in-up" style={{ animationDelay: '0.6s' }}>
-                <button
-                  type="button"
-                  onClick={() => navigate('/mysnippet')}
-                  className={`px-6 py-3 rounded-lg font-medium transition-all duration-300 transform hover:scale-105 ${
-                    isDark ? 'text-slate-400 hover:text-white hover:bg-[#131b2e] border border-[#1e2942]/60' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-300'
-                  }`}
-                >Cancel</button>
-                <button
-                  type="submit"
-                  disabled={isLoading || !formData.title.trim() || !formData.code.trim()}
-                  className={`px-8 py-3 rounded-lg font-semibold text-white transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50 animate-pulse-short ${
-                    id
-                      ? isDark ? 'bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 shadow-lg shadow-blue-500/25' : 'bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 shadow-lg shadow-blue-600/25'
-                      : isDark ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25' : 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 shadow-lg shadow-orange-600/25'
-                  }`}
-                >
-                  {isLoading ? (
-                    <div className="flex items-center space-x-2">
-                      <Loader2 size={18} className="animate-spin" />
-                      <span>Saving...</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center space-x-2">
-                      <Save size={18} />
-                      <span>{id ? 'Update Snippet' : 'Create Snippet'}</span>
-                    </div>
-                  )}
+              <div className="flex justify-end gap-3 pt-2 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+                <button type="button" onClick={() => navigate('/mysnippet')} className="btn btn-secondary">Cancel</button>
+                <button type="submit" disabled={loading || !form.title.trim() || !form.code.trim()} className="btn btn-primary">
+                  {loading ? (<> <Loader2 size={16} className="animate-spin mr-2" /> Saving... </>) : (<> <Save size={16} className="mr-2" /> {id ? 'Update' : 'Create'} </>)}
                 </button>
               </div>
             </form>
